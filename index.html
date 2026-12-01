@@ -609,7 +609,7 @@ function addClient(){let name=$("cName").value.trim();if(!name){notify("Ampidiro
 function editClient(id){if(!isAdmin()){notify("Action réservée à Admin");return}const c=clients.find(x=>String(x.id)===String(id));if(!c)return;editingClientId=c.id;$("cName").value=c.name||"";$("cPhone").value=c.phone||"";$("cPhone2").value=c.phone2||"";$("cEmail").value=c.email||"";$("cAddress").value=c.address||"";$("cNif").value=c.nif||"";$("cStat").value=c.stat||"";$("clientFormTitle").textContent="Modifier le client";$("addClientBtn").textContent="Enregistrer les modifications";$("clientFormCard").classList.remove("hidden");$("newClientBtn").classList.add("hidden");$("clientFormCard").scrollIntoView({block:"start"})}
 function deleteClient(id){if(!isAdmin()){notify("Action réservée à Admin");return}const c=clients.find(x=>String(x.id)===String(id));if(!c)return;if(!confirm("Supprimer le client « "+c.name+" » ?\n\nSes factures déjà enregistrées ne sont pas supprimées."))return;clients=clients.filter(x=>String(x.id)!==String(id));write("madaClients",clients);if(String(editingClientId)===String(id))closeClientForm();renderClients();renderClientSelect();notify("Client supprimé")}
 function updateClientContact(id){let c=clients.find(x=>String(x.id)===String(id));if(!c)return;let phone=prompt("Nouveau téléphone du client",c.phone||"");if(phone===null)return;let phone2=prompt("2ᵉ téléphone du client (facultatif)",c.phone2||"");if(phone2===null)return;let address=prompt("Nouvelle adresse du client",c.address||"");if(address===null)return;let email=prompt("Nouvel e-mail du client",c.email||"");if(email===null)return;c.phone=phone.trim();c.phone2=phone2.trim();c.email=email.trim();c.address=address.trim();write("madaClients",clients);renderClients();renderClientSelect();notify("Coordonnées client mises à jour (nom inchangé)")}
-function renderClients(){{const b=$("impDlClientsBtn");if(b)b.classList.toggle("hidden",!isAdmin())}const nz=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),dg=x=>String(x||"").replace(/\D/g,"");let q=nz($("clientSearch").value).trim(),qd=dg(q);$("clientList").innerHTML=clients.filter(c=>{if(!q)return true;const t=nz(c.name+" "+(c.phone||"")+" "+(c.phone2||"")+" "+(c.email||""));return t.includes(q)||(qd.length>=3&&(dg(c.phone).includes(qd)||dg(c.phone2).includes(qd)))}).map(c=>`<div class="item"><strong>${esc(c.name)}</strong><div class="muted">${esc(c.phone)}${c.phone2?" / "+esc(c.phone2):""}${c.email?" • "+esc(c.email):""} • ${esc(c.address)}</div>${c.nif||c.stat?`<div class="muted">NIF : ${esc(c.nif||"—")} • STAT : ${esc(c.stat||"—")}</div>`:""}${clientHistHtml(c)}${isAdmin()?`<div class="actions"><button class="btn2" onclick="editClient('${c.id}')">✏️ Modifier</button><button class="btnred" onclick="deleteClient('${c.id}')">🗑 Supprimer</button></div>`:`<div class="actions"><button class="btn2" onclick="updateClientContact('${c.id}')">Mettre à jour coordonnées</button></div>`}</div>`).join("")||'<p class="muted">Aucun client.</p>'}
+function renderClients(){{const b=$("impDlClientsBtn");if(b)b.classList.toggle("hidden",!isAdmin())}const nz=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),dg=x=>String(x||"").replace(/\D/g,"");let q=nz($("clientSearch").value).trim(),qd=dg(q);$("clientList").innerHTML=clients.filter(c=>{if(!q)return true;const t=nz(c.name+" "+(c.phone||"")+" "+(c.phone2||"")+" "+(c.email||""));return t.includes(q)||(qd.length>=3&&(dg(c.phone).includes(qd)||dg(c.phone2).includes(qd)))}).map(c=>`<div class="item"><strong>${esc(c.name)}</strong><div class="muted">${esc(c.phone)}${c.phone2?" / "+esc(c.phone2):""}${c.email?" • "+esc(c.email):""} • ${esc(c.address)}</div>${c.nif||c.stat?`<div class="muted">NIF : ${esc(c.nif||"—")} • STAT : ${esc(c.stat||"—")}</div>`:""}${clientHistHtml(c)}${clientNewBtns(c)}${isAdmin()?`<div class="actions"><button class="btn2" onclick="editClient('${c.id}')">✏️ Modifier</button><button class="btnred" onclick="deleteClient('${c.id}')">🗑 Supprimer</button></div>`:`<div class="actions"><button class="btn2" onclick="updateClientContact('${c.id}')">Mettre à jour coordonnées</button></div>`}</div>`).join("")||'<p class="muted">Aucun client.</p>'}
 function renderClientSelect(){let cur=$("saleClient").value;$("saleClient").innerHTML='<option value="">Client de passage</option>'+clients.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join("");$("saleClient").value=cur}
 function renderSaleProducts(){let cur=$("saleProduct").value;$("saleProduct").innerHTML='<option value="">Choisir un produit</option>'+products.map(p=>`<option value="${p.id}">${esc(p.name)} — ${money(p.sell??p.price)}</option>`).join("");$("saleProduct").value=cur}
 function fillSalePrice(){let p=products.find(x=>String(x.id)===$("saleProduct").value);$("salePrice").value=p?(p.sell??p.price??0):"";$("salePrice").readOnly=!!p&&!isAdmin();}
@@ -1344,6 +1344,25 @@ ov.querySelector("#doNo").onclick=()=>ov.remove();ov.addEventListener("click",e=
  setTimeout(restoreCart,3500);
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 })();
+</script>
+
+<script>
+/* Boutons rapides sur la fiche client : commande (livraison) / facture / proforma */
+function clientNewBtns(c){const i=String(c.id).replace(/'/g,"");return '<div class="actions"><button class="small" onclick="clientNewDoc(\''+i+'\',\'Commande\')">🛒 Commande</button><button class="small" onclick="clientNewDoc(\''+i+'\',\'Facture\')">🧾 Facture</button><button class="small" onclick="clientNewDoc(\''+i+'\',\'Proforma\')">📄 Proforma</button></div>'}
+function clientNewDoc(id,type){
+ const c=clients.find(x=>String(x.id)===String(id));if(!c)return;
+ try{if(document.activeElement)document.activeElement.blur()}catch(_){}
+ if(type==="Commande"){
+  showPage("delivery");openDeliveryForm();
+  $("dlName").value=c.name||"";$("dlPlace").value=c.address||"";$("dlPhone").value=c.phone||"";$("dlPhone2").value=c.phone2||"";
+  dlClientId=c.id;try{dlSugHide()}catch(_){}
+  const h=$("dlClientHint");if(h)h.classList.add("hidden");
+  return;
+ }
+ showPage("sales");$("docType").value=type;togglePay();$("docMode").value="simple";termReset();
+ renderClientSelect();$("saleClient").value=String(c.id);updateNifHint();
+ window.scrollTo(0,0);
+}
 </script>
 </body>
 </html>
