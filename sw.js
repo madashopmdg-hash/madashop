@@ -1,4 +1,4 @@
-const CACHE = "mada-shop-v157";
+const CACHE = "mada-shop-v158";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./logo.png",
   "./icon-192.png", "./icon-512.png"];
 const NET_TIMEOUT = 4000; // ms : au-delà, on sert la version en cache (évite le chargement interminable)
@@ -28,24 +28,14 @@ self.addEventListener("fetch", e => {
 
   const fromCache = () => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("./index.html"));
 
-  // Réseau d'abord (dernière version) mais avec délai maximum, sinon cache
-  e.respondWith(new Promise(resolve => {
-    let done = false;
-    const timer = setTimeout(() => {
-      fromCache().then(r => { if (r && !done) { done = true; resolve(r); } });
-    }, NET_TIMEOUT);
-    fetch(req, { cache: "no-cache" }).then(res => {
-      clearTimeout(timer);
-      if (res && res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-      }
-      if (!done) { done = true; resolve(res); }
-    }).catch(() => {
-      clearTimeout(timer);
-      if (done) return;
-      fromCache().then(r => { done = true; resolve(r || Response.error()); });
-    });
+  // Cache d'abord (ouverture instantanée au retour de l'arrière-plan), puis mise à jour réseau en arrière-plan
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(cached => {
+    const net = fetch(req, { cache: "no-cache" }).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); }
+      return res;
+    }).catch(() => null);
+    if (cached) { e.waitUntil(net); return cached; }
+    return net.then(r => r || caches.match("./index.html") || Response.error());
   }));
 });
 

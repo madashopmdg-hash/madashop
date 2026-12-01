@@ -609,7 +609,7 @@ function addClient(){let name=$("cName").value.trim();if(!name){notify("Ampidiro
 function editClient(id){if(!isAdmin()){notify("Action réservée à Admin");return}const c=clients.find(x=>String(x.id)===String(id));if(!c)return;editingClientId=c.id;$("cName").value=c.name||"";$("cPhone").value=c.phone||"";$("cPhone2").value=c.phone2||"";$("cEmail").value=c.email||"";$("cAddress").value=c.address||"";$("cNif").value=c.nif||"";$("cStat").value=c.stat||"";$("clientFormTitle").textContent="Modifier le client";$("addClientBtn").textContent="Enregistrer les modifications";$("clientFormCard").classList.remove("hidden");$("newClientBtn").classList.add("hidden");$("clientFormCard").scrollIntoView({block:"start"})}
 function deleteClient(id){if(!isAdmin()){notify("Action réservée à Admin");return}const c=clients.find(x=>String(x.id)===String(id));if(!c)return;if(!confirm("Supprimer le client « "+c.name+" » ?\n\nSes factures déjà enregistrées ne sont pas supprimées."))return;clients=clients.filter(x=>String(x.id)!==String(id));write("madaClients",clients);if(String(editingClientId)===String(id))closeClientForm();renderClients();renderClientSelect();notify("Client supprimé")}
 function updateClientContact(id){let c=clients.find(x=>String(x.id)===String(id));if(!c)return;let phone=prompt("Nouveau téléphone du client",c.phone||"");if(phone===null)return;let phone2=prompt("2ᵉ téléphone du client (facultatif)",c.phone2||"");if(phone2===null)return;let address=prompt("Nouvelle adresse du client",c.address||"");if(address===null)return;let email=prompt("Nouvel e-mail du client",c.email||"");if(email===null)return;c.phone=phone.trim();c.phone2=phone2.trim();c.email=email.trim();c.address=address.trim();write("madaClients",clients);renderClients();renderClientSelect();notify("Coordonnées client mises à jour (nom inchangé)")}
-function renderClients(){{const b=$("impDlClientsBtn");if(b)b.classList.toggle("hidden",!isAdmin())}let q=$("clientSearch").value.toLowerCase();$("clientList").innerHTML=clients.filter(c=>(c.name+" "+(c.phone||"")+" "+(c.phone2||"")).toLowerCase().includes(q)).map(c=>`<div class="item"><strong>${esc(c.name)}</strong><div class="muted">${esc(c.phone)}${c.phone2?" / "+esc(c.phone2):""}${c.email?" • "+esc(c.email):""} • ${esc(c.address)}</div>${c.nif||c.stat?`<div class="muted">NIF : ${esc(c.nif||"—")} • STAT : ${esc(c.stat||"—")}</div>`:""}${clientHistHtml(c)}${isAdmin()?`<div class="actions"><button class="btn2" onclick="editClient('${c.id}')">✏️ Modifier</button><button class="btnred" onclick="deleteClient('${c.id}')">🗑 Supprimer</button></div>`:`<div class="actions"><button class="btn2" onclick="updateClientContact('${c.id}')">Mettre à jour coordonnées</button></div>`}</div>`).join("")||'<p class="muted">Aucun client.</p>'}
+function renderClients(){{const b=$("impDlClientsBtn");if(b)b.classList.toggle("hidden",!isAdmin())}const nz=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),dg=x=>String(x||"").replace(/\D/g,"");let q=nz($("clientSearch").value).trim(),qd=dg(q);$("clientList").innerHTML=clients.filter(c=>{if(!q)return true;const t=nz(c.name+" "+(c.phone||"")+" "+(c.phone2||"")+" "+(c.email||""));return t.includes(q)||(qd.length>=3&&(dg(c.phone).includes(qd)||dg(c.phone2).includes(qd)))}).map(c=>`<div class="item"><strong>${esc(c.name)}</strong><div class="muted">${esc(c.phone)}${c.phone2?" / "+esc(c.phone2):""}${c.email?" • "+esc(c.email):""} • ${esc(c.address)}</div>${c.nif||c.stat?`<div class="muted">NIF : ${esc(c.nif||"—")} • STAT : ${esc(c.stat||"—")}</div>`:""}${clientHistHtml(c)}${isAdmin()?`<div class="actions"><button class="btn2" onclick="editClient('${c.id}')">✏️ Modifier</button><button class="btnred" onclick="deleteClient('${c.id}')">🗑 Supprimer</button></div>`:`<div class="actions"><button class="btn2" onclick="updateClientContact('${c.id}')">Mettre à jour coordonnées</button></div>`}</div>`).join("")||'<p class="muted">Aucun client.</p>'}
 function renderClientSelect(){let cur=$("saleClient").value;$("saleClient").innerHTML='<option value="">Client de passage</option>'+clients.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join("");$("saleClient").value=cur}
 function renderSaleProducts(){let cur=$("saleProduct").value;$("saleProduct").innerHTML='<option value="">Choisir un produit</option>'+products.map(p=>`<option value="${p.id}">${esc(p.name)} — ${money(p.sell??p.price)}</option>`).join("");$("saleProduct").value=cur}
 function fillSalePrice(){let p=products.find(x=>String(x.id)===$("saleProduct").value);$("salePrice").value=p?(p.sell??p.price??0):"";$("salePrice").readOnly=!!p&&!isAdmin();}
@@ -982,7 +982,7 @@ function enter(el){
  const page=c.closest(".page");let n=c;
  if(page&&page.id==="sales"){setTimeout(top,60);setTimeout(top,350);return}
  while(n&&n!==page&&n.parentElement){[...n.parentElement.children].forEach(x=>{if(x!==n)hide(x)});n=n.parentElement}
- if(el.type==="search"||/search/i.test(el.id||"")){let after=false;[...el.parentElement.children].forEach(x=>{if(after)hide(x);if(x===el)after=true})}
+ /* FIX: la liste des résultats reste visible pendant la recherche */
  setTimeout(top,60);setTimeout(top,350);
 }
 document.addEventListener("focusin",e=>{if(isTxt(e.target))enter(e.target)});
@@ -1324,6 +1324,25 @@ const add=(l,fn,main)=>{const b=document.createElement("button");b.type="button"
 add("🖨 Imprimer",()=>{const st=ov.querySelector("#doStamp").checked;ov.remove();_print(title,sgFill(body,s,st))},true);
 add("⬇ Télécharger le PDF",()=>{try{const root=document.createElement("div");root.innerHTML=body;const bytes=buildDocPdf(root,typeof LOGO_JPG!=="undefined"?LOGO_JPG:null,{sig:s.sigSeller||null,stamp:ov.querySelector("#doStamp").checked}),u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})),a=document.createElement("a");a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ov.remove();notify("PDF téléchargé")}catch(e){console.error(e);notify("Échec de création du PDF")}});
 ov.querySelector("#doNo").onclick=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)ov.remove()})};
+})();
+</script>
+
+<script>
+/* Reprise après arrière-plan : on réactive la synchro et on garde l'état au lieu de tout recharger */
+(function(){
+ let hiddenAt=0;
+ function saveState(){try{if(typeof currentUser!=="undefined"&&currentUser&&typeof cart!=="undefined"&&cart.length)localStorage.setItem("madaCartDraft",JSON.stringify({u:currentUser.username,c:cart,t:Date.now()}))}catch(_){}}
+ function restoreCart(){try{const d=JSON.parse(localStorage.getItem("madaCartDraft")||"null");if(d&&currentUser&&d.u===currentUser.username&&Date.now()-d.t<6*3600e3&&(!cart||!cart.length)&&Array.isArray(d.c)&&d.c.length){cart=d.c;if(typeof renderCart==="function")renderCart()}}catch(_){}}
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){hiddenAt=Date.now();saveState();return}
+  try{if(typeof cloudDb!=="undefined"&&cloudDb)cloudDb.enableNetwork().catch(()=>{})}catch(_){}
+  restoreCart();
+ });
+ addEventListener("pagehide",saveState);
+ addEventListener("pageshow",e=>{if(e.persisted){try{cloudDb&&cloudDb.enableNetwork()}catch(_){}}});
+ setInterval(saveState,15000);
+ setTimeout(restoreCart,3500);
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 })();
 </script>
 </body>
