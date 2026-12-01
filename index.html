@@ -668,7 +668,7 @@ function invoiceHtml(s){
  let clientBlock=`<div class="inv-panel"><div class="inv-label">CLIENT</div><strong>${esc(s.clientName||"Client de passage")}</strong>`+(s.nifMode?icRow("",["NIF : "+(s.clientNif||""),"STAT : "+(s.clientStat||"")]):"")+icRow("📞",clientPhone)+icRow("✉️",[clientEmail])+(s.delivery==="Livraison"?icRow("📍",[deliveryAddress||"Adresse non renseignée"])+(s.deliveryDate?icRow("📅",[fmtYmd(s.deliveryDate)]):""):(s.deliveryDate?icRow("📅",[fmtYmd(s.deliveryDate)]):""))+`</div>`;
  let sellerBlock=`<div class="inv-panel"><div class="inv-label">VENDEUR</div><strong>${esc(sName)}</strong>`+icRow("📞",[sellerPhone])+icRow("✉️",[sMail])+`</div>`;
  let invoiceDate=new Date(s.date);let monthsShort=["Jan.","Fév.","Mar.","Avr.","Mai","Juin","Juil.","Août","Sept.","Oct.","Nov.","Déc."];let dateText=String(invoiceDate.getDate()).padStart(2,"0")+" "+monthsShort[invoiceDate.getMonth()]+" "+invoiceDate.getFullYear();let timeText=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit",hour12:false}).format(invoiceDate);
- return `<div class="inv-top" style="display:block;text-align:center"><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><img src="${LOGO_JPG}" alt="Logo" style="width:76px;height:76px;object-fit:contain"><div><div class="inv-brand">${brandHtml(settings.shopName||"MADA SHOP")}</div><div style="font-size:11px;color:#747e78;margin-top:4px">${esc(settings.address||"")}</div><div style="font-size:11px;color:#747e78">${esc(formatMgPhone(settings.phone||""))}</div>${settings.email?`<div style="font-size:11px;color:#747e78">${esc(settings.email)}</div>`:""}${s.nifMode?`<div style="font-size:11px;color:#747e78">NIF : ${esc(s.shopNif||settings.nif||"")} • STAT : ${esc(s.shopStat||settings.stat||"")}</div>`:""}</div></div><div class="inv-meta" style="text-align:left;margin-top:10px"><div class="inv-label">${esc(docLabel(s).toUpperCase())}</div><div class="inv-no">${esc(s.invoiceNo)}</div><div style="font-size:10px;font-weight:600;color:#747e78;margin-top:3px">${esc(dateText)}</div><div style="font-size:10px;color:#747e78;margin-top:1px">${esc(timeText)}</div></div></div>
+ return `<div class="inv-top" style="display:block;text-align:center;position:relative"><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><img src="${LOGO_JPG}" alt="Logo" style="width:76px;height:76px;object-fit:contain"><div><div class="inv-brand">${brandHtml(settings.shopName||"MADA SHOP")}</div><div style="font-size:11px;color:#747e78;margin-top:4px">${esc(settings.address||"")}</div><div style="font-size:11px;color:#747e78">${esc(formatMgPhone(settings.phone||""))}</div>${settings.email?`<div style="font-size:11px;color:#747e78">${esc(settings.email)}</div>`:""}${s.nifMode?`<div style="font-size:11px;color:#747e78">NIF : ${esc(s.shopNif||settings.nif||"")} • STAT : ${esc(s.shopStat||settings.stat||"")}</div>`:""}</div></div><div class="inv-meta" style="position:absolute;top:0;right:0;text-align:right!important;margin:0;max-width:44%"><div class="inv-label">${esc(docLabel(s).toUpperCase())}</div><div class="inv-no">${esc(s.invoiceNo)}</div><div style="font-size:10px;font-weight:600;color:#747e78;margin-top:3px">${esc(dateText)}</div><div style="font-size:10px;color:#747e78;margin-top:1px">${esc(timeText)}</div></div></div>
  <div class="inv-details">${sellerBlock}${clientBlock}</div>
  <table><thead><tr><th>Produit</th><th>Qté</th><th class="right">Prix unitaire</th><th class="right">Total</th></tr></thead><tbody>${rows}</tbody></table>
  <div class="inv-totals"><p><span>Sous-total</span><strong>${money(s.subtotal??getItems(s).reduce((a,x)=>a+Number(x.subtotal||0),0))}</strong></p>${Number(s.discount)>0?`<p><span>Remise${s.discountPct?" ("+esc(s.discountPct)+" %)":""}</span><strong>− ${money(s.discount)}</strong></p>`:""}<p><span>Livraison</span><strong>${money(s.deliveryFee||0)}</strong></p><p class="inv-grand"><span>${isDoc(s)?"TOTAL":"TOTAL À PAYER"}</span><span>${money(total)}</span></p>${isDoc(s)?"":`<p><span>Payé</span><strong>${money(s.paid||0)}</strong></p>${payLabelHtml(s)}<p><span>Reste à payer</span><strong>${money(Math.max(0,total-Number(s.paid||0)))}</strong></p><p><span>Statut</span><strong>${esc(statusOf(s))}</strong></p>`}</div>
@@ -701,8 +701,8 @@ const txtBrand=(t,x,yy,sz,bold,c,al)=>{t=T(t);const parts=t.split(/(\b(?:mada|sh
  rect(0,0,595,6,G);ops+=`q 56 0 0 56 ${(595-56)/2} ${H-14-56} cm /Im1 Do Q\n`;
  txtBrand(settings.shopName||"MADA SHOP",297.5,92,22,1,G,"c");
  txt(settings.address||"",297.5,106,9,0,GR,"c");txt(formatMgPhone(settings.phone||""),297.5,118,9,0,GR,"c");if(settings.email)txt(settings.email,297.5,130,9,0,GR,"c");if(s.nifMode)txt("NIF : "+(s.shopNif||settings.nif||"")+"   STAT : "+(s.shopStat||settings.stat||""),297.5,142,9,0,GR,"c");
- txt(docLabel(s).toUpperCase(),40,156,13,1,G);txt(s.invoiceNo||"",40,171,10,1,INK);txt(dateText+" - "+timeText,40,184,9,0,GR);
- line(40,194,555,G,1.5);ops+="1 0 0 1 0 -92 cm\n";
+ txt(docLabel(s).toUpperCase(),555,32,13,1,G,"r");txt(s.invoiceNo||"",555,47,10,1,INK,"r");txt(dateText+" - "+timeText,555,60,9,0,GR,"r");
+ line(40,s.nifMode?154:144,555,G,1.5);ops+="1 0 0 1 0 -"+(s.nifMode?52:42)+" cm\n";
  const Y=v=>(H-v).toFixed(2),P=(a2,b2)=>a2.toFixed(2)+" "+Y(b2);
  const circ=(cx,cy,r,c)=>{const k=.5523*r;ops+=`${c} rg ${P(cx+r,cy)} m ${P(cx+r,cy-k)} ${P(cx+k,cy-r)} ${P(cx,cy-r)} c ${P(cx-k,cy-r)} ${P(cx-r,cy-k)} ${P(cx-r,cy)} c ${P(cx-r,cy+k)} ${P(cx-k,cy+r)} ${P(cx,cy+r)} c ${P(cx+k,cy+r)} ${P(cx+r,cy+k)} ${P(cx+r,cy)} c f\n`};
  const icon=(kd,x,t)=>{
@@ -1363,6 +1363,37 @@ function clientNewDoc(id,type){
  renderClientSelect();$("saleClient").value=String(c.id);updateNifHint();
  window.scrollTo(0,0);
 }
+</script>
+
+<script>
+/* Facture : recherche client (plus besoin de faire défiler une longue liste) */
+(function(){
+ const sel=document.getElementById("saleClient");if(!sel||document.getElementById("saleClientQ"))return;
+ const nz=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),dg=x=>String(x||"").replace(/\D/g,"");
+ const wrap=document.createElement("div");wrap.style.cssText="position:relative";
+ wrap.innerHTML='<input id="saleClientQ" type="text" autocomplete="off" placeholder="🔍 Client de passage — toucher pour chercher (nom, téléphone)"><div id="saleClientSug" class="hidden" style="position:absolute;left:0;right:0;top:100%;z-index:30;max-height:260px;overflow:auto;background:var(--card,#16211b);border:1px solid var(--line,#2c4337);border-radius:12px;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.35)"></div>';
+ sel.parentNode.insertBefore(wrap,sel);sel.style.display="none";
+ const q=wrap.querySelector("#saleClientQ"),box=wrap.querySelector("#saleClientSug");
+ const label=()=>{const o=sel.options[sel.selectedIndex];return sel.value&&o?o.textContent.replace(/\s+-\s+[^-]*$/,""):""};
+ const clientsList=()=>(typeof clients!=="undefined"&&Array.isArray(clients))?clients:[];
+ function show(){
+  const t=nz(q.value).trim(),td=dg(t);
+  let l=clientsList().filter(c=>!t||nz(c.name).includes(t)||(td.length>=3&&[c.phone,c.phone2].some(x=>dg(x).includes(td))));
+  l.sort((a,b)=>nz(a.name).localeCompare(nz(b.name)));l=l.slice(0,30);
+  const it=(id,n,sub)=>'<div data-id="'+id+'" style="padding:11px 14px;border-bottom:1px solid var(--line,#2c4337);cursor:pointer"><b>'+n+'</b>'+(sub?'<div style="font-size:12px;opacity:.7">'+sub+'</div>':'')+'</div>';
+  const e=x=>typeof esc==="function"?esc(x):String(x||"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+  box.innerHTML=it("","Client de passage","")+l.map(c=>it(String(c.id),e(c.name),e(c.phone||""))).join("")+(l.length?"":'<div style="padding:11px 14px;opacity:.7">Aucun client trouvé</div>');
+  box.classList.remove("hidden");
+ }
+ function pick(id){sel.value=id;sel.dispatchEvent(new Event("change",{bubbles:true}));q.value=label();box.classList.add("hidden");q.blur()}
+ q.addEventListener("focus",()=>{q.select();show()});
+ q.addEventListener("input",show);
+ box.addEventListener("pointerdown",e=>{const d=e.target.closest("[data-id]");if(d){e.preventDefault();pick(d.getAttribute("data-id"))}});
+ document.addEventListener("pointerdown",e=>{if(!wrap.contains(e.target)){box.classList.add("hidden");if(document.activeElement!==q)q.value=label()}});
+ q.addEventListener("blur",()=>setTimeout(()=>{box.classList.add("hidden");q.value=label()},150));
+ setInterval(()=>{if(document.activeElement!==q){const v=label();if(q.value!==v)q.value=v}},400);
+ q.value=label();
+})();
 </script>
 </body>
 </html>
