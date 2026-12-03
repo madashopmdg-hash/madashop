@@ -1484,32 +1484,36 @@ function clientNewDoc(id,type){
 /* ===== Prix de gros · Corbeille · Langue MG/FR · Notifications ===== */
 (function(){
  const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(_){return null}};
- /* ---------- 1. PRIX DE GROS ---------- */
+ /* ---------- 1. PRIX DE GROS (2 paliers) ---------- */
  const pc=document.getElementById("pCost");
  if(pc&&!document.getElementById("pWsMin")){
-  const d=document.createElement("div");d.innerHTML='<label>Prix de gros (Ar) — facultatif</label><input id="pWsPrice" type="number" min="0" placeholder="Prix unitaire en gros"><label>Gros à partir de (quantité)</label><input id="pWsMin" type="number" min="0" placeholder="Ex : 10">';
+  const d=document.createElement("div");d.innerHTML='<div style="margin-top:12px;padding:10px;border:1px dashed #b9c2bc;border-radius:10px"><b>Prix de gros (facultatif)</b><div class="row"><div><label>Palier 1 : à partir de</label><input id="pWsMin" type="number" min="0" placeholder="10"></div><div><label>Prix unitaire (Ar)</label><input id="pWsPrice" type="number" min="0" placeholder="Prix"></div></div><div class="row"><div><label>Palier 2 : à partir de</label><input id="pWs2Min" type="number" min="0" placeholder="20"></div><div><label>Prix unitaire (Ar)</label><input id="pWs2Price" type="number" min="0" placeholder="Prix"></div></div></div>';
   pc.after(...d.childNodes);
  }
- const wsOf=p=>p&&Number(p.wsMin)>0&&Number(p.wsPrice)>0?{min:Number(p.wsMin),price:Number(p.wsPrice)}:null;
+ const tiersOf=p=>{if(!p)return[];return[[p.wsMin,p.wsPrice],[p.ws2Min,p.ws2Price]].map(([m,x])=>({min:Number(m)||0,price:Number(x)||0})).filter(t=>t.min>0&&t.price>0).sort((x,y)=>x.min-y.min)};
+ const priceFor=(p,q)=>{let r=Number(p.sell??p.price??0);tiersOf(p).forEach(t=>{if(q>=t.min)r=t.price});return r};
  function applyWS(msg){
-  let changed=false;
+  let changed=false,up=false;
   const tot={};cart.forEach(x=>tot[x.productId]=(tot[x.productId]||0)+x.qty);
-  cart.forEach(x=>{const p=products.find(z=>String(z.id)===String(x.productId)),w=wsOf(p);if(!w)return;const sell=Number(p.sell??p.price??0);
-   if(tot[x.productId]>=w.min&&x.price===sell){x.price=w.price;x.subtotal=x.qty*w.price;changed=true}
-   else if(tot[x.productId]<w.min&&x.price===w.price){x.price=sell;x.subtotal=x.qty*sell;changed=true}});
-  if(changed){renderCart();if(msg)notify("Prix de gros appliqué")}
+  cart.forEach(x=>{const p=products.find(z=>String(z.id)===String(x.productId)),T=tiersOf(p);if(!T.length)return;const sell=Number(p.sell??p.price??0);
+   if(x.price!==sell&&!T.some(t=>t.price===x.price))return;
+   const np=priceFor(p,tot[x.productId]);
+   if(np!==x.price){if(np<x.price)up=true;x.price=np;x.subtotal=x.qty*np;changed=true}});
+  if(changed){renderCart();if(msg&&up)notify("Prix de gros appliqué")}
  }
- const _add=addCartItem;window.addCartItem=function(){const n=cart.length;_add.apply(this,arguments);applyWS(true)};
+ const _add=addCartItem;window.addCartItem=function(){_add.apply(this,arguments);applyWS(true)};
  const _rm=removeCartItem;window.removeCartItem=function(){_rm.apply(this,arguments);applyWS(false)};
+ const WSI=["pWsMin","pWsPrice","pWs2Min","pWs2Price"],WSK=["wsMin","wsPrice","ws2Min","ws2Price"];
  const _sp=saveProduct;window.saveProduct=function(){
-  const ed=editingProductId,a=Number($("pWsPrice").value)||0,b=Number($("pWsMin").value)||0,n0=products.length;
+  const ed=editingProductId,v=WSI.map(i=>Number($(i).value)||0),n0=products.length;
+  if(v[0]&&v[2]&&v[2]<=v[0]){notify("Palier 2 doit être supérieur au palier 1");return}
   _sp.apply(this,arguments);
   const p=ed?products.find(x=>String(x.id)===String(ed)):(products.length>n0?products[products.length-1]:null);
-  if(p){p.wsPrice=a;p.wsMin=b;write("madaProducts",products);if(ed)try{stockForce.add(String(p.id))}catch(_){}}
-  if($("pWsPrice")&&!editingProductId){$("pWsPrice").value="";$("pWsMin").value=""}
+  if(p){WSK.forEach((k,i)=>p[k]=v[i]);write("madaProducts",products);if(ed)try{stockForce.add(String(p.id))}catch(_){}}
+  if(!editingProductId)WSI.forEach(i=>$(i).value="");
  };
- const _ep=editProduct;window.editProduct=function(id){_ep.apply(this,arguments);const p=products.find(x=>String(x.id)===String(id));if(p){$("pWsPrice").value=p.wsPrice||"";$("pWsMin").value=p.wsMin||""}};
- const _cp=cancelProductEdit;window.cancelProductEdit=function(){_cp.apply(this,arguments);if($("pWsPrice")){$("pWsPrice").value="";$("pWsMin").value=""}};
+ const _ep=editProduct;window.editProduct=function(id){_ep.apply(this,arguments);const p=products.find(x=>String(x.id)===String(id));if(p)WSI.forEach((i,j)=>$(i).value=p[WSK[j]]||"")};
+ const _cp=cancelProductEdit;window.cancelProductEdit=function(){_cp.apply(this,arguments);WSI.forEach(i=>{if($(i))$(i).value=""})};
 
  /* ---------- 2. CORBEILLE (30 jours, sur cet appareil) ---------- */
  const TK="madaTrash",DAYS=30;
