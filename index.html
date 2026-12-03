@@ -1439,5 +1439,45 @@ function clientNewDoc(id,type){
  render();mode(false);
 })();
 </script>
+
+<script>
+/* ===== Pilotage+ : onglets Objectifs (par vendeur) et Export comptable (CSV) ===== */
+(function(){
+ PIL_TABS.push(["obj","🎯 Objectifs"],["exp","📤 Export"]);
+ const old=renderPilotage;
+ const mk=()=>localDateKey(new Date()).slice(0,7);
+ function monthSales(m){return sales.filter(s=>realSale(s)&&saleDateKey(s).slice(0,7)===m)}
+ function bar(p,c){return '<div style="height:10px;background:#e5ece7;border-radius:6px;overflow:hidden;margin:6px 0"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+c+'"></div></div>'}
+ window.pilObj=function(){
+  const S=settings.objectifs||{},m=mk(),l=monthSales(m),by={};
+  l.forEach(s=>{const k=s.sellerUsername||"admin";(by[k]=by[k]||{n:s.sellerName||k,t:0}).t+=saleTotal(s)-Number(s.deliveryFee||0)});
+  const tot=Object.values(by).reduce((a,x)=>a+x.t,0),gl=Number(S.global||0);
+  const names=[...new Set([...Object.keys(by),...vendors.map(v=>v.username).filter(Boolean)])];
+  const rows=names.map(u=>{const o=Number(S[u]||0),t=(by[u]||{}).t||0,n=(by[u]||{}).n||(vendors.find(v=>v.username===u)||{}).name||u,p=o>0?Math.round(t/o*100):0;
+   return '<div class="item"><div class="itemhead"><strong>'+esc(n)+'</strong><span>'+money(t)+(o>0?' / '+money(o):'')+'</span></div>'+(o>0?bar(p,p>=100?"#087b50":"#2563eb")+'<div class="muted">'+p+'%'+(p>=100?' ✔ objectif atteint':'')+'</div>':'<div class="muted">Aucun objectif</div>')+
+   '<input type="number" min="0" placeholder="Objectif du mois (Ar)" value="'+(o||"")+'" onchange="pilObjSet(\''+esc(u)+'\',this.value)"></div>'}).join("");
+  const gp=gl>0?Math.round(tot/gl*100):0;
+  return '<div class="item"><div class="itemhead"><strong>Objectif global — '+m+'</strong><span>'+money(tot)+(gl>0?' / '+money(gl):'')+'</span></div>'+(gl>0?bar(gp,gp>=100?"#087b50":"#2563eb")+'<div class="muted">'+gp+'%</div>':'')+'<input type="number" min="0" placeholder="Objectif global du mois (Ar)" value="'+(gl||"")+'" onchange="pilObjSet(\'global\',this.value)"></div>'+rows;
+ };
+ window.pilObjSet=function(k,v){settings.objectifs=settings.objectifs||{};settings.objectifs[k]=Math.max(0,Number(v)||0);write("madaSettings",settings);renderPilotage();notify("Objectif enregistré")};
+ window.pilExp=function(){
+  return '<div class="item"><b>Export comptable (CSV / Excel)</b><div class="muted">Ventes, paiements, créances et dépenses sur la période.</div><div class="row"><div><label>Du</label><input id="exA" type="date"></div><div><label>Au</label><input id="exB" type="date" value="'+localDateKey(new Date())+'"></div></div><button type="button" style="width:100%;margin-top:10px" onclick="pilExpGo(\'ventes\')">⬇ Ventes</button><button type="button" class="btn2" style="width:100%;margin-top:6px" onclick="pilExpGo(\'depenses\')">⬇ Dépenses</button></div>';
+ };
+ window.pilExpGo=function(kind){
+  const a=$("exA").value||"0000-00-00",b=$("exB").value||"9999-99-99",q=x=>'"'+String(x==null?"":x).replace(/"/g,'""')+'"';let rows;
+  if(kind==="ventes"){rows=[["Date","N°","Type","Client","Vendeur","Total","Payé","Reste"]];
+   sales.filter(s=>realSale(s)&&saleDateKey(s)>=a&&saleDateKey(s)<=b).forEach(s=>{const t=saleTotal(s),p=Number(s.paid||0);rows.push([saleDateKey(s),s.invoiceNo||"",s.docType||"",s.clientName||"Client de passage",s.sellerName||"",t,p,Math.max(0,t-p)])})}
+  else{rows=[["Date","Description","Montant"]];expenses.filter(e=>String(e.date||"")>=a&&String(e.date||"")<=b).forEach(e=>rows.push([e.date,e.title||e.name||e.label||e.note||"",Number(e.amount||0)]))}
+  const csv="\ufeff"+rows.map(r=>r.map(q).join(";")).join("\n"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),el=document.createElement("a");
+  el.href=u;el.download="mada-"+kind+"-"+a+"_"+b+".csv";document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);notify("Export prêt");
+ };
+ window.renderPilotage=function(){
+  if(pilTab!=="obj"&&pilTab!=="exp")return old();
+  if(!isAdmin())return;
+  $("pilTabs").innerHTML=PIL_TABS.map(([k,l])=>'<button type="button" class="small '+(k===pilTab?"":"btn2")+'" onclick="pilTab=\''+k+'\';renderPilotage()">'+l+'</button>').join("");
+  try{$("pilBody").innerHTML=pilTab==="obj"?pilObj():pilExp()}catch(e){console.error(e);$("pilBody").innerHTML='<p class="muted">Erreur d\'affichage.</p>'}
+ };
+})();
+</script>
 </body>
 </html>
