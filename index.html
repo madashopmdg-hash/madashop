@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=overlays-content">
 <meta name="theme-color" content="#087b50">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -275,12 +278,23 @@ html.dark .modal-box .btn2{background:#eaf2ed;color:#24543e}
 html.dark .modal-box input,html.dark .modal-box select,html.dark .modal-box textarea{background:#fff;color:#1d2923;border-color:#dce5df}
 html.dark body.print-invoice,html.dark body.print-report{background:#fff}
 </style>
+<style>
+.langL{padding:9px 11px;background:#edf3ef;color:#365346;font-size:15px;line-height:1;border-radius:10px}html.dark .langL{background:#22342b;color:#cfe8da}
+/* Pied de page facture : slogan + remerciement tout en bas de la page imprimée */
+@media print{
+ body.print-invoice .invoice{display:flex!important;flex-direction:column;min-height:266mm}
+ body.print-invoice .invoice .inv-footer{margin-top:auto!important;padding-top:16px}
+}
+.chLeg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:2px 0 6px}.chLeg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chSvg{width:100%;height:auto;display:block}.chSvg text{fill:var(--muted);font:9px Arial}.chSvg .gl{stroke:var(--line);stroke-width:1}
+.topRow{margin:7px 0}.topRow .tn{display:flex;justify-content:space-between;gap:8px;font-size:12px}.topRow .tn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topRow .tb{height:7px;border-radius:5px;background:var(--pale);margin-top:3px;overflow:hidden}.topRow .tb i{display:block;height:100%;background:var(--green);border-radius:5px}
+</style>
 </head>
 <body class="booting">
 <div id="bootSplash"><div style="text-align:center"><img src="icon-512.png" alt="" style="width:84px;height:84px;object-fit:contain"><p style="margin:10px 0 0">Chargement…</p></div></div>
 <div id="toast"></div>
 <script>function logoFb(i){if(!i.dataset.f){i.dataset.f=1;i.src="logo.png"}else{i.onerror=null;i.src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23087b50'/><text x='50' y='62' font-size='36' font-weight='700' text-anchor='middle' fill='white' font-family='Georgia,serif'>MS</text></svg>"}}</script>
-<section id="loginScreen"><button class="themeBtn" type="button" aria-label="Mode sombre / clair" style="position:fixed;top:12px;right:12px;z-index:3">🌙</button>
+<section id="loginScreen"><button class="langL" id="langBtnL" type="button" aria-label="Langue / Fiteny" onclick="toggleLang()" style="position:fixed;top:12px;right:58px;z-index:3">🇫🇷</button><button class="themeBtn" type="button" aria-label="Mode sombre / clair" style="position:fixed;top:12px;right:12px;z-index:3">🌙</button>
  <div class="card login-card">
   <img src="icon-512.png" onerror="logoFb(this)" alt="Logo MADA SHOP">
   <h1><span class="shop-green">MADA</span> <span class="shop-red">SHOP</span></h1><p style="font-weight:700;color:var(--green);margin:0 0 2px;font-size:16px">Bienvenue 👋</p><p class="muted">Connectez-vous pour accéder à votre espace de gestion de vente</p>
@@ -369,7 +383,8 @@ html.dark body.print-invoice,html.dark body.print-report{background:#fff}
    <div class="stat"><div class="stat-top"><small>NOMBRE DE VENTES</small><span class="stat-icon">🛍️</span></div><strong id="weekCount">0</strong></div>
   </div>
  </div>
- <div class="card"><h3 id="weekDailyTitle">Détail par jour</h3><div id="weekDaily"></div></div>
+ <div class="card" id="weekChartCard"><h3>📊 Graphique</h3><div class="chLeg"><span><i style="background:#087b50"></i>Ventes</span><span><i style="background:#dc2626"></i>Dépenses</span></div><div id="weekChart"></div><p class="muted" id="weekChartInfo" style="margin:6px 0 0"></p><h3 style="margin:16px 0 6px;font-size:14px">🏆 Produits les plus vendus</h3><div id="weekTop"></div></div>
+  <div class="card"><h3 id="weekDailyTitle">Détail par jour</h3><div id="weekDaily"></div></div>
  <div class="card"><div class="section-title"><h3>Créances (non payé)</h3><strong id="creanceTotal">0 Ar</strong></div><p class="muted">Impayés en retard d'au moins 1 jour (après la date de livraison/récupération, ou la date de vente s'il n'y en a pas), quelle que soit la période choisie.</p><div id="creanceList"></div></div>
  <div class="card"><div class="section-title"><h3>Détail des dépenses</h3><strong id="weekExpTotal">0 Ar</strong></div><div id="weekExpDetail"></div></div>
 </section>
@@ -491,8 +506,42 @@ function renderWeeklyReport(){
  $("weekExpDetail").innerHTML=validExpenses.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(e=>{const it=expItems(e),fees=e.fees||[],who=e.createdByName||(e.createdBy==="admin"?"Admin":(e.createdBy||""));return `<div class="item"><div class="itemhead"><strong>${esc(e.type)} — ${esc(e.ref||"")}</strong><strong>${money(e.amount)}</strong></div><div class="muted">${esc(fmtYmd(e.date))}${e.supplier?" • Fournisseur : "+esc(e.supplier):""}${who?" • Par : "+esc(who):""}</div><div style="margin-top:6px;font-size:12px">${it.map(x=>esc(x.name)+" : "+Number(x.qty||0)+" × "+money(x.unitPrice||0)+" = <b>"+money(x.total||0)+"</b>").join("<br>")}${fees.length?"<br><i>"+fees.map(f=>esc(f.label||"Frais")+" : "+money(f.amount)).join(" • ")+"</i>":""}${e.note?"<br><span class=\"muted\">Note : "+esc(e.note)+"</span>":""}</div></div>`}).join("")||'<p class="muted">Aucune dépense '+(isYear?"cette année":isMonth?"ce mois":"cette semaine")+'.</p>';
  if(isYear){const y=base.getFullYear(),MN=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];$("weekDaily").innerHTML=MN.map((nm,i)=>{const p=y+"-"+String(i+1).padStart(2,"0"),f=p+"-01",l=localDateKey(new Date(y,i+1,0,12)),ds=validSales.filter(x=>saleDateKey(x).slice(0,7)===p),mw=manW.filter(x=>cashKey(x).slice(0,7)===p),de=validExpenses.filter(x=>String(x.date||"").slice(0,7)===p),av=avoirRange(f,l),a=ds.reduce((n,x)=>n+saleTotal(x),0)+mw.reduce((n,x)=>n+cashIn(x),0)-av.tot,c=ds.reduce((n,x)=>n+cashIn(x),0)+mw.reduce((n,x)=>n+cashIn(x),0)-av.ref,b=de.reduce((n,x)=>n+Number(x.amount||0),0);return `<div class="item"><div class="itemhead"><strong>${nm}</strong><strong>${money(c-b)}</strong></div><div class="muted">Ventes : ${money(a)} • Dépenses : ${money(b)} • Caisse : ${money(c-b)} • ${ds.length+mw.length} vente(s)</div></div>`}).join("")}else $("weekDaily").innerHTML=days.map(d=>{let k=localDateKey(d),ds=validSales.filter(x=>saleDateKey(x)===k),de=validExpenses.filter(x=>String(x.date||"")===k),a=ds.reduce((n,x)=>n+saleTotal(x),0)+manW.filter(x=>cashKey(x)===k).reduce((n,x)=>n+cashIn(x),0),c=ds.reduce((n,x)=>n+cashIn(x),0)+manW.filter(x=>cashKey(x)===k).reduce((n,x)=>n+cashIn(x),0),b=de.reduce((n,x)=>n+Number(x.amount||0),0);return `<div class="item"><div class="itemhead"><strong>${d.toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"2-digit"})}</strong><strong>${money(c-b)}</strong></div><div class="muted">Ventes : ${money(a)} • Dépenses : ${money(b)} • ${ds.length+manW.filter(x=>cashKey(x)===k).length} vente(s)</div></div>`}).join("");
  try{renderCreances()}catch(_){}
+ try{renderReportChart(days,isYear,isMonth,validSales,manW,validExpenses)}catch(e){console.error(e)}
 }
 /* ===== EXTRAS : créances, export Excel, sauvegarde sécurisée, verrouillage auto ===== */
+function renderReportChart(days,isYear,isMonth,validSales,manW,validExpenses){
+ const el=$("weekChart");if(!el)return;
+ const MS=["Jan","Fév","Mar","Avr","Mai","Juin","Juil","Août","Sep","Oct","Nov","Déc"],DS=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"],MF=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+ let b;
+ if(isYear){const y=days[0].getFullYear();b=MS.map((nm,i)=>{const p=y+"-"+String(i+1).padStart(2,"0");return{l:nm,full:MF[i]+" "+y,f:p+"-01",e:localDateKey(new Date(y,i+1,0,12)),m:p}})}
+ else b=days.map(d=>{const k=localDateKey(d);return{l:isMonth?String(d.getDate()):DS[d.getDay()],full:d.toLocaleDateString("fr-FR"),f:k,e:k}});
+ const inB=(k,x)=>isYear?String(k).slice(0,7)===x.m:k===x.f;
+ b.forEach(x=>{
+  const ds=validSales.filter(s=>inB(saleDateKey(s),x)),mw=manW.filter(s=>inB(cashKey(s),x)),de=validExpenses.filter(s=>inB(String(s.date||""),x));
+  let av={tot:0};try{av=avoirRange(x.f,x.e)}catch(_){}
+  x.v=Math.max(0,ds.reduce((n,s)=>n+saleTotal(s),0)+mw.reduce((n,s)=>n+cashIn(s),0)-(av.tot||0));
+  x.d=de.reduce((n,s)=>n+Number(s.amount||0),0);
+ });
+ const raw=Math.max(1,...b.map(x=>Math.max(x.v,x.d))),p=Math.pow(10,Math.floor(Math.log10(raw))),mx=Math.ceil(raw/(p/2))*(p/2);
+ const fm=n=>n>=1e6?(n/1e6).toFixed(n%1e6?1:0).replace(".0","")+"M":n>=1e3?Math.round(n/1e3)+"k":String(Math.round(n));
+ const W=360,H=178,x0=36,x1=352,y0=10,y1=150,n=b.length,gw=(x1-x0)/n,bw=Math.max(2,Math.min(14,gw*.36));
+ let g="";
+ for(let i=0;i<=4;i++){const yy=y1-(y1-y0)*i/4;g+=`<line class="gl" x1="${x0}" x2="${x1}" y1="${yy}" y2="${yy}"/><text x="${x0-4}" y="${yy+3}" text-anchor="end">${fm(mx*i/4)}</text>`}
+ b.forEach((x,i)=>{
+  const cx=x0+gw*i+gw/2,hv=x.v/mx*(y1-y0),hd=x.d/mx*(y1-y0);
+  g+=`<rect x="${(cx-bw-.5).toFixed(1)}" y="${(y1-hv).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(hv,x.v>0?1:0).toFixed(1)}" rx="2" fill="#087b50"><title>${esc(x.full)} — Ventes : ${money(x.v)}</title></rect>`;
+  g+=`<rect x="${(cx+.5).toFixed(1)}" y="${(y1-hd).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(hd,x.d>0?1:0).toFixed(1)}" rx="2" fill="#dc2626"><title>${esc(x.full)} — Dépenses : ${money(x.d)}</title></rect>`;
+  if(!isMonth||i===0||(i+1)%5===0)g+=`<text x="${cx.toFixed(1)}" y="${y1+14}" text-anchor="middle">${x.l}</text>`;
+ });
+ el.innerHTML=`<svg class="chSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graphique ventes et dépenses">${g}</svg>`;
+ const best=b.reduce((a,x)=>x.v>a.v?x:a,b[0]);
+ $("weekChartInfo").textContent=best&&best.v>0?("Meilleur "+(isYear?"mois":"jour")+" : "+best.full+" — "+money(best.v)):"Aucune vente sur cette période.";
+ const agg=new Map();
+ validSales.forEach(s=>saleLines(s).forEach(l=>{const k=String(l.n||"").trim()||"Produit";const e=agg.get(k)||{q:0,t:0};e.q+=l.q;e.t+=l.t;agg.set(k,e)}));
+ const top=[...agg.entries()].sort((a,c)=>c[1].t-a[1].t).slice(0,5),tm=top.length?top[0][1].t||1:1;
+ $("weekTop").innerHTML=top.map(([k,e])=>`<div class="topRow"><div class="tn"><span>${esc(k)}</span><strong>${money(e.t)} • ${e.q}</strong></div><div class="tb"><i style="width:${Math.max(3,e.t/tm*100).toFixed(0)}%"></i></div></div>`).join("")||'<p class="muted">Aucun produit vendu sur cette période.</p>';
+}
+
 function waDigits(p){let d=String(p||"").replace(/\D/g,"");if(!d)return"";if(d.startsWith("00261"))d=d.slice(2);if(d.startsWith("0"))d="261"+d.slice(1);else if(!d.startsWith("261"))d="261"+d;return d}
 function saleDue(s){const tot=saleTotal(s),paid=Number(s.paid||0),need=s.status==="Payé hors livraison"?tot-Number(s.deliveryFee||0):tot;return tot<=0?0:Math.max(0,Math.round((need-paid)*100)/100)}
 function ageDays(ymd){const t=new Date(ymd+"T12:00:00").getTime();return Number.isNaN(t)?0:Math.max(0,Math.floor((Date.now()-t)/864e5))}
@@ -836,9 +885,9 @@ function stopListeners(){unsubs.forEach(f=>{try{f()}catch(_){}});unsubs=[]}
 function showLogin(){try{localStorage.removeItem("madaPage")}catch(_){}stopListeners();document.body.classList.remove("role-livreur");if(window.__revUnsub){try{window.__revUnsub()}catch(_){}window.__revUnsub=null}currentUser=null;cart=[];products=[];sales=[];clients=[];vendors=[];expenses=[];synced={};["loginReqBox","adminNotif"].forEach(id=>{const e=document.getElementById(id);if(e)e.remove()});$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("loginPass").value=""}
 function beginVendor(user,v){currentUser={username:v.username,name:v.name,phone:v.phone||"",email:v.email||"",role:v.type==="livreur"?"livreur":"vendor",uid:user.uid};startListeners();startBeat();watchRevoke(user.uid);enterApp()} function watchRevoke(uid){if(window.__revUnsub){try{window.__revUnsub()}catch(_){}}window.__revUnsub=cloudDb.collection("loginReq").doc(uid).onSnapshot(d=>{if(currentUser&&!isAdmin()&&d.exists&&d.data().status==="revoked")forceLogout("⛔ Déconnecté par l'admin")},()=>{})}
 var retryShown=false;async function handleAuth(u){try{await handleAuthInner(u)}finally{if(!retryShown)document.body.classList.remove("booting")}}
-async function handleAuthInner(user){const my=++authSeq,fresh=freshLogin,selRole=loginRoleSel;freshLogin=false;loginRoleSel=null;if(!user){showLogin();return}const getDoc=async(ref)=>{for(let i=0;i<3;i++){try{return await ref.get()}catch(e){if(e&&e.code==="permission-denied")throw e;try{return await ref.get({source:"cache"})}catch(_){}await new Promise(r=>setTimeout(r,1200))}}throw Error("unavailable")};try{if((user.email||"").toLowerCase()===ADMIN_EMAIL){currentUser=adminUser();startListeners();enterApp();return}const ud=await getDoc(cloudDb.collection("users").doc(user.uid));if(my!==authSeq)return;if(!ud.exists||ud.data().active===false){await auth.signOut();notify("Compte vendeur introuvable ou désactivé");return}const v=ud.data();if(fresh&&(selRole==="livreur"?"livreur":"vendor")!==(v.type==="livreur"?"livreur":"vendor")){await auth.signOut();notify("Identifiant ou mot de passe incorrect pour ce type de compte (VENDEUR / LIVREUR)");return}if(!fresh){const lr=await getDoc(cloudDb.collection("loginReq").doc(user.uid));if(my!==authSeq)return;if(lr.exists&&lr.data().status==="accepted"){beginVendor(user,v);return}await auth.signOut();return}await requestLoginApproval(user,v)}catch(e){console.error(e);if(e&&e.code==="permission-denied"){notify("Accès refusé");try{await auth.signOut()}catch(_){}}else{/* erreur réseau : on NE déconnecte PAS, on propose de réessayer */showRetry()}}}
-function showRetry(){retryShown=true;const sp=document.getElementById("bootSplash");document.body.classList.add("booting");if(sp)sp.innerHTML='<div style="text-align:center;padding:20px"><img src="icon-512.png" alt="" style="width:84px;height:84px;object-fit:contain"><p style="margin:10px 0 14px">Connexion lente ou indisponible…</p><button onclick="location.reload()">Réessayer</button></div>'}
-function authStart(){setTimeout(()=>{if(document.body.classList.contains("booting"))showRetry()},12000);if(typeof firebase==="undefined"){cloudBadge("Service indisponible","#c73535");return}try{firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();cloudDb=firebase.firestore();cloudDb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){console.error(e);cloudBadge("⚠ Configuration Firebase invalide","#c73535");return}cloudBadge("Connexion…","#2563eb");auth.onAuthStateChanged(handleAuth)}
+async function handleAuthInner(user){const my=++authSeq,fresh=freshLogin,selRole=loginRoleSel;freshLogin=false;loginRoleSel=null;if(!user){showLogin();return}const getDoc=async(ref)=>{try{const c=await ref.get({source:"cache"});if(c&&c.exists)return c}catch(_){}for(let i=0;i<3;i++){try{return await Promise.race([ref.get(),new Promise((_,rj)=>setTimeout(()=>rj(Object.assign(Error("timeout"),{code:"timeout"})),9000))])}catch(e){if(e&&e.code==="permission-denied")throw e;try{return await ref.get({source:"cache"})}catch(_){}await new Promise(r=>setTimeout(r,800))}}throw Error("unavailable")};try{if((user.email||"").toLowerCase()===ADMIN_EMAIL){currentUser=adminUser();startListeners();enterApp();return}const ud=await getDoc(cloudDb.collection("users").doc(user.uid));if(my!==authSeq)return;if(!ud.exists||ud.data().active===false){await auth.signOut();notify("Compte vendeur introuvable ou désactivé");return}const v=ud.data();if(fresh&&(selRole==="livreur"?"livreur":"vendor")!==(v.type==="livreur"?"livreur":"vendor")){await auth.signOut();notify("Identifiant ou mot de passe incorrect pour ce type de compte (VENDEUR / LIVREUR)");return}if(!fresh){let lr=await getDoc(cloudDb.collection("loginReq").doc(user.uid));if(my!==authSeq)return;if(!(lr.exists&&lr.data().status==="accepted")){try{lr=await cloudDb.collection("loginReq").doc(user.uid).get()}catch(_){}}if(my!==authSeq)return;if(lr.exists&&lr.data().status==="accepted"){beginVendor(user,v);cloudDb.collection("users").doc(user.uid).get().then(d=>{if(currentUser&&(!d.exists||d.data().active===false))forceLogout("⛔ Compte désactivé")}).catch(()=>{});return}await auth.signOut();return}await requestLoginApproval(user,v)}catch(e){console.error(e);if(e&&e.code==="permission-denied"){notify("Accès refusé");try{await auth.signOut()}catch(_){}}else{/* erreur réseau : on NE déconnecte PAS, on propose de réessayer */showRetry()}}}
+function showRetry(soft){if(!soft)retryShown=true;const sp=document.getElementById("bootSplash");document.body.classList.add("booting");if(sp)sp.innerHTML='<div style="text-align:center;padding:20px"><img src="icon-512.png" alt="" style="width:84px;height:84px;object-fit:contain"><p style="margin:10px 0 14px">Connexion lente ou indisponible…</p><button onclick="location.reload()">Réessayer</button></div>'}
+function authStart(){setTimeout(()=>{if(document.body.classList.contains("booting"))showRetry(true)},10000);if(typeof firebase==="undefined"){cloudBadge("Service indisponible","#c73535");return}try{firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();cloudDb=firebase.firestore();try{cloudDb.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(_){}cloudDb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){console.error(e);cloudBadge("⚠ Configuration Firebase invalide","#c73535");return}cloudBadge("Connexion…","#2563eb");auth.onAuthStateChanged(handleAuth)}
 function cloudApply(){if(window.__printing||document.body.classList.contains("print-invoice")||document.body.classList.contains("print-report")){clearTimeout(cloudApply.p);cloudApply.p=setTimeout(cloudApply,3000);return}const keep=document.activeElement;if(keep&&/^(INPUT|SELECT|TEXTAREA)$/.test(keep.tagName)&&currentUser){clearTimeout(cloudApply.t);cloudApply.t=setTimeout(cloudApply,2500);return}if(!currentUser)return;if(isAdmin()){currentUser=adminUser();$("userInfo").textContent=currentUser.name+" • ADMIN"}$("headerShopName").innerHTML=brandHtml(settings.shopName||"MADA SHOP");welcomeBanner();refreshAll()}
 function welcomeBanner(){if(!currentUser)return;let h=new Date().getHours(),g=h<18?"Bonjour":"Bonsoir",b=document.getElementById("welcomeBanner");if(b)b.innerHTML=`<img src="icon-512.png" alt="" onerror="logoFb(this)" style="width:46px;height:46px;object-fit:contain;border-radius:12px;background:#fff;padding:3px"><div><strong style="font-size:16px">${g}, ${esc(currentUser.name)} 👋</strong><div style="font-size:13px;opacity:.9">Bienvenue sur ${brandWhite(settings.shopName||"MADA SHOP")} • ${isAdmin()?"Espace Admin":isLivreur()?"Espace Livreur":"Espace Vendeur"}</div></div>`}
 function welcomeUI(){welcomeBanner();notify("Bienvenue "+currentUser.name+" 👋")}
@@ -1547,7 +1596,10 @@ function clientNewDoc(id,type){
   else if(orig.has(n)){n.nodeValue=orig.get(n);orig.delete(n)}}
  function walk(root){if(busy)return;busy=true;try{const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:x=>x.parentNode&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode())tr(n)}finally{busy=false}}
  let tm;new MutationObserver(()=>{if(busy)return;clearTimeout(tm);tm=setTimeout(()=>walk(),120)}).observe(document.body,{childList:true,subtree:true,characterData:true});
- function setLang(l){lang=l;LS("madaLang",l);document.documentElement.lang=l==="mg"?"mg":"fr";walk();const b=$("langBtn");if(b)b.textContent=l==="mg"?"🇲🇬":"🇫🇷"}
+ function ukey(){try{return currentUser?"madaLang:"+(currentUser.uid||currentUser.username||currentUser.role||"u"):null}catch(_){return null}}
+ function setLang(l){lang=l;LS("madaLang",l);const k=ukey();if(k)LS(k,l);document.documentElement.lang=l==="mg"?"mg":"fr";walk();["langBtn","langBtnL"].forEach(id=>{const b=$(id);if(b)b.textContent=l==="mg"?"🇲🇬":"🇫🇷"})}
+ /* langue propre à chaque utilisateur : appliquée dès qu'il se connecte */
+ let lastLU=null;setInterval(()=>{const k=ukey();if(k!==lastLU){lastLU=k;if(k){const l=LS(k)||LS("madaLang")||"fr";if(l!==lang)setLang(l)}}},300);
  /* ---------- 4. NOTIFICATIONS ---------- */
  let notifOn=LS("madaNotif")==="1"&&window.Notification&&Notification.permission==="granted",seenLiv=null,seenLow=null;
  function paintBtn(){const b=$("notifBtn");if(b)b.textContent=notifOn?"🔔✓":"🔕"}
