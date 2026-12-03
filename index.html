@@ -661,7 +661,7 @@ function amountInWords(n){
  let value=Math.max(0,Math.floor(Number(n)||0));return integerWords(value)+" ariary";
 }
 function invoiceHtml(s){
- let rows=getItems(s).map(x=>`<tr><td>${esc(x.productName)}${x.note?`<div style="font-size:10.5px;color:#747e78;white-space:pre-line;margin-top:2px;font-weight:400">${esc(x.note)}</div>`:""}</td><td>${x.qty}</td><td class="right">${money(x.price)}</td><td class="right">${money(x.subtotal??x.qty*x.price)}</td></tr>`).join("");
+ let rows=getItems(s).map(x=>`<tr><td style="vertical-align:top">${esc(x.productName)}${x.note?`<div style="font-size:.88em;color:#747e78;white-space:pre-line;margin-top:2px;font-weight:400">${esc(x.note)}</div>`:""}</td><td style="vertical-align:top">${x.qty}</td><td class="right" style="vertical-align:top">${money(x.price)}</td><td class="right" style="vertical-align:top">${money(x.subtotal??x.qty*x.price)}</td></tr>`).join("");
  let isAdm=s.sellerUsername==="admin";let sName=isAdm&&settings.adminName?settings.adminName:(s.sellerName||"");let sMail=isAdm&&settings.adminEmail?settings.adminEmail:(s.sellerEmail||"");let sellerPhone=formatMgPhone((isAdm&&settings.adminPhone)?settings.adminPhone:(s.sellerPhone||""));
  let clientPhone=[s.clientPhone,s.clientPhone2].filter(Boolean).map(x=>formatMgPhone(x));
  let total=saleTotal(s);
@@ -856,7 +856,7 @@ function convertDoc(id){let s=sales.find(x=>String(x.id)===String(id));if(!s||!i
   s.refDoc=s.invoiceNo;s.docType="Facture";s.invoiceNo=nextInvoiceNumber(s.nifMode?"MN":"MS");s.date=new Date().toISOString();s.status=status;s.paid=paid;s.payment=document.getElementById("cvPay").value;
   write("madaSales",sales);write("madaProducts",products);o.remove();refreshAll();openInvoice(s.id);notify("Converti en facture")}}
 function fmtYmd(v){if(!v)return"";let a=String(v).split("-");return a.length===3?a[2]+"/"+a[1]+"/"+a[0]:String(v)}
-function notifSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=window.__ac||(window.__ac=new AC());if(c.state==="suspended")c.resume();const t=c.currentTime;[[880,0],[1175,.17]].forEach(([f,o])=>{const os=c.createOscillator(),g=c.createGain();os.type="sine";os.frequency.value=f;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.3,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.32);os.connect(g);g.connect(c.destination);os.start(t+o);os.stop(t+o+.35)})}catch(e){}}
+function notifSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=window.__ac||(window.__ac=new AC());if(c.state==="suspended")c.resume();const t=c.currentTime,cp=c.createDynamicsCompressor();cp.threshold.value=-8;cp.knee.value=0;cp.ratio.value=20;cp.attack.value=.001;cp.release.value=.1;const mg=c.createGain();mg.gain.value=1;cp.connect(mg);mg.connect(c.destination);[[880,0],[1175,.2],[880,.4],[1175,.6]].forEach(([f,o])=>{["square","triangle"].forEach((ty,k)=>{const os=c.createOscillator(),g=c.createGain();os.type=ty;os.frequency.value=f;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(k?1:.55,t+o+.015);g.gain.setValueAtTime(k?1:.55,t+o+.14);g.gain.exponentialRampToValueAtTime(.0001,t+o+.19);os.connect(g);g.connect(cp);os.start(t+o);os.stop(t+o+.2)})})}catch(e){}}
 ["click","touchstart","keydown"].forEach(ev=>document.addEventListener(ev,()=>{try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=window.__ac||(window.__ac=new AC());if(c.state==="suspended")c.resume()}catch(e){}},{passive:true}));
 function adminNotify(text,type){if(!document.getElementById("adminNotifCss")){let st=document.createElement("style");st.id="adminNotifCss";st.textContent="@keyframes nIn{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}@media print{#adminNotif{display:none!important}}";document.head.appendChild(st)}
  let box=document.getElementById("adminNotif");if(!box){box=document.createElement("div");box.id="adminNotif";box.style.cssText="position:fixed;left:0;right:0;bottom:calc(215px + var(--pbh,0px));z-index:250;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 12px";document.body.appendChild(box)}
@@ -1400,6 +1400,43 @@ function clientNewDoc(id,type){
  q.addEventListener("blur",()=>setTimeout(()=>{box.classList.add("hidden");q.value=label()},150));
  setInterval(()=>{if(document.activeElement!==q){const v=label();if(q.value!==v)q.value=v}},400);
  q.value=label();
+})();
+</script>
+
+<script>
+/* Facture : "Montant reçu" seulement pour un acompte */
+(function(){
+ function sync(){
+  const st=document.getElementById("saleStatus"),pd=document.getElementById("paid");if(!st||!pd)return;
+  const show=st.value==="Acompte payé",lab=pd.previousElementSibling;
+  pd.style.display=show?"":"none";if(lab&&lab.tagName==="LABEL")lab.style.display=show?"":"none";
+  if(!show&&pd.value!=="0")pd.value=0;
+ }
+ const st=document.getElementById("saleStatus");if(st)st.addEventListener("change",sync);
+ setInterval(sync,300);sync();
+})();
+
+/* Paramètres : infos de la société en lecture + bouton Modifier */
+(function(){
+ const nm=document.getElementById("shopName");if(!nm)return;
+ const card=nm.closest(".card"),h3=card.querySelector("h3");if(!h3||document.getElementById("shopInfoForm"))return;
+ const form=document.createElement("div");form.id="shopInfoForm";
+ while(h3.nextSibling)form.appendChild(h3.nextSibling);
+ const view=document.createElement("div");view.id="shopInfoView";
+ const btn=document.createElement("button");btn.id="editShopInfoBtn";btn.type="button";btn.style.cssText="width:100%;margin-top:14px";btn.textContent="✏️ Modifier l'info de la société";
+ h3.after(view);view.after(btn);btn.after(form);
+ const e=x=>String(x==null?"":x).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+ const row=(l,v)=>v?'<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line,#26342b)"><span class="muted">'+l+'</span><strong style="text-align:right;word-break:break-word">'+e(v)+'</strong></div>':"";
+ function render(){
+  const S=(typeof settings!=="undefined"&&settings)||{};
+  view.innerHTML=row("Boutique",S.shopName)+row("Téléphone",S.phone)+row("2ème numéro / WhatsApp",S.phone2)+row("Adresse",S.address)+row("E-mail",S.email)+row("NIF",S.nif)+row("STAT",S.stat)+'<div style="margin-top:14px;font-weight:700">Profil Admin</div>'+row("Nom",S.adminName)+row("Téléphone",S.adminPhone)+row("E-mail",S.adminEmail);
+ }
+ function mode(edit){form.classList.toggle("hidden",!edit);view.classList.toggle("hidden",edit);btn.classList.toggle("hidden",edit)}
+ btn.addEventListener("click",()=>{mode(true);form.scrollIntoView({block:"start",behavior:"smooth"})});
+ const sv=document.getElementById("saveSettingsBtn");
+ if(sv)sv.addEventListener("click",()=>setTimeout(()=>{render();mode(false);card.scrollIntoView({block:"start"})},50));
+ try{const o=showPage;showPage=function(id){const r=o.apply(this,arguments);if(id==="settings"){render();mode(false)}return r}}catch(_){}
+ render();mode(false);
 })();
 </script>
 </body>
