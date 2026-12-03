@@ -415,7 +415,7 @@ html.dark body.print-invoice,html.dark body.print-report{background:#fff}
  <div class="card"><h3 style="color:#c73535">Réinitialiser l'application</h3><p class="muted">Efface définitivement toutes les données : produits, clients, factures, livraisons, dépenses, paramètres et comptes vendeurs / livreurs. Le compte Admin et son mot de passe sont conservés.</p><button type="button" class="btnred" style="width:100%" onclick="openReset()">🗑 Réinitialiser</button></div>
 </section>
 <nav class="nav" id="navigation">
- <button data-page="dashboard" class="active"><span>⌂</span>Accueil</button><button data-page="products"><span>▣</span>Produits</button><button data-page="clients"><span>♙</span>Clients</button><button data-page="delivery" id="navDelivery"><span>🚚</span>Livraison<small id="navDelNext"></small><i class="dbadge hidden" id="deliveryBadge"></i></button><button data-page="history"><span>▤</span>Factures</button><button data-page="proforma" style="position:relative"><span>📄</span>Proforma<i class="dbadge hidden" id="relanceBadge"></i></button><button data-page="weeklyReport"><span>📊</span>Rapport</button><button data-page="expenses"><span>🛒</span>Achats / Dépenses</button><button data-page="pilotage" class="adminOnly"><span>🧭</span>Pilotage</button><button data-page="settings" class="adminOnly"><span>⚙</span>Paramètres</button>
+ <button data-page="dashboard" class="active"><span>⌂</span>Accueil</button><button data-page="products"><span>▣</span>Produits</button><button data-page="clients"><span>♙</span>Clients</button><button data-page="delivery" id="navDelivery"><span>🚚</span>Livraison<small id="navDelNext"></small><i class="dbadge hidden" id="deliveryBadge"></i></button><button data-page="history"><span>▤</span>Factures</button><button data-page="proforma" style="position:relative"><span>📄</span>Proforma<i class="dbadge hidden" id="relanceBadge"></i></button><button data-page="weeklyReport"><span>📊</span>Rapport</button><button data-page="expenses"><span>🛒</span>Achats / Dépenses</button><button data-page="pilotage" class="adminOnly"><span>🧭</span>Pilotage</button><button id="navStock" type="button" class="adminOnly" onclick="navGo('stock')"><span>📦</span>Stock</button><button id="navCaisse" type="button" class="adminOnly" onclick="navGo('caisse')"><span>💵</span>Caisse</button><button data-page="settings" class="adminOnly"><span>⚙</span>Paramètres</button>
 </nav>
 <div id="presenceBar"></div>
 </main></div>
@@ -1700,6 +1700,19 @@ function clientNewDoc(id,type){
   th.before(mk("langBtn","toggleLang()","🇫🇷"),mk("notifBtn","toggleNotif()","🔕"))}
  window.toggleLang=()=>setLang(lang==="mg"?"fr":"mg");
  setLang(lang);paintBtn();
+})();
+</script>
+<script>
+/* ===== Raccourcis Stock / Caisse dans le menu du bas (alignés avec Paramètres) ===== */
+(function(){
+ const $=id=>document.getElementById(id);
+ function sync(){try{const pg=$("pilotage"),on=!!(pg&&pg.classList.contains("active")),bs=$("navStock"),bc=$("navCaisse"),bp=document.querySelector('.nav button[data-page="pilotage"]');
+  if(!bs||!bc||!bp)return;
+  bs.classList.toggle("active",on&&pilTab==="stock");bc.classList.toggle("active",on&&pilTab==="caisse");
+  bp.classList.toggle("active",on&&pilTab!=="stock"&&pilTab!=="caisse")}catch(_){}}
+ const _sp=window.showPage;window.showPage=function(){const r=_sp.apply(this,arguments);sync();return r};
+ const _rp=window.renderPilotage;window.renderPilotage=function(){const r=_rp.apply(this,arguments);sync();return r};
+ window.navGo=function(t){pilTab=t;showPage("pilotage")};
 })();
 </script>
 </body>
