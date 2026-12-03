@@ -1479,5 +1479,95 @@ function clientNewDoc(id,type){
  };
 })();
 </script>
+
+<script>
+/* ===== Prix de gros · Corbeille · Langue MG/FR · Notifications ===== */
+(function(){
+ const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(_){return null}};
+ /* ---------- 1. PRIX DE GROS ---------- */
+ const pc=document.getElementById("pCost");
+ if(pc&&!document.getElementById("pWsMin")){
+  const d=document.createElement("div");d.innerHTML='<label>Prix de gros (Ar) — facultatif</label><input id="pWsPrice" type="number" min="0" placeholder="Prix unitaire en gros"><label>Gros à partir de (quantité)</label><input id="pWsMin" type="number" min="0" placeholder="Ex : 10">';
+  pc.after(...d.childNodes);
+ }
+ const wsOf=p=>p&&Number(p.wsMin)>0&&Number(p.wsPrice)>0?{min:Number(p.wsMin),price:Number(p.wsPrice)}:null;
+ function applyWS(msg){
+  let changed=false;
+  const tot={};cart.forEach(x=>tot[x.productId]=(tot[x.productId]||0)+x.qty);
+  cart.forEach(x=>{const p=products.find(z=>String(z.id)===String(x.productId)),w=wsOf(p);if(!w)return;const sell=Number(p.sell??p.price??0);
+   if(tot[x.productId]>=w.min&&x.price===sell){x.price=w.price;x.subtotal=x.qty*w.price;changed=true}
+   else if(tot[x.productId]<w.min&&x.price===w.price){x.price=sell;x.subtotal=x.qty*sell;changed=true}});
+  if(changed){renderCart();if(msg)notify("Prix de gros appliqué")}
+ }
+ const _add=addCartItem;window.addCartItem=function(){const n=cart.length;_add.apply(this,arguments);applyWS(true)};
+ const _rm=removeCartItem;window.removeCartItem=function(){_rm.apply(this,arguments);applyWS(false)};
+ const _sp=saveProduct;window.saveProduct=function(){
+  const ed=editingProductId,a=Number($("pWsPrice").value)||0,b=Number($("pWsMin").value)||0,n0=products.length;
+  _sp.apply(this,arguments);
+  const p=ed?products.find(x=>String(x.id)===String(ed)):(products.length>n0?products[products.length-1]:null);
+  if(p){p.wsPrice=a;p.wsMin=b;write("madaProducts",products);if(ed)try{stockForce.add(String(p.id))}catch(_){}}
+  if($("pWsPrice")&&!editingProductId){$("pWsPrice").value="";$("pWsMin").value=""}
+ };
+ const _ep=editProduct;window.editProduct=function(id){_ep.apply(this,arguments);const p=products.find(x=>String(x.id)===String(id));if(p){$("pWsPrice").value=p.wsPrice||"";$("pWsMin").value=p.wsMin||""}};
+ const _cp=cancelProductEdit;window.cancelProductEdit=function(){_cp.apply(this,arguments);if($("pWsPrice")){$("pWsPrice").value="";$("pWsMin").value=""}};
+
+ /* ---------- 2. CORBEILLE (30 jours, sur cet appareil) ---------- */
+ const TK="madaTrash",DAYS=30;
+ const trash=()=>{try{return JSON.parse(LS(TK)||"[]").filter(x=>Date.now()-x.t<DAYS*864e5)}catch(_){return[]}};
+ const trashSave=a=>LS(TK,JSON.stringify(a.slice(0,150)));
+ function wrapDel(name,arr,type){const o=window[name];window[name]=function(id){
+  const item=(arr()||[]).find(x=>String(x.id)===String(id));o.apply(this,arguments);
+  if(item&&!(arr()||[]).some(x=>String(x.id)===String(id))){const t=trash();t.unshift({t:Date.now(),type,by:(currentUser&&currentUser.name)||"",item:JSON.parse(JSON.stringify(item))});trashSave(t)}}}
+ wrapDel("deleteProduct",()=>products,"product");wrapDel("deleteClient",()=>clients,"client");wrapDel("deleteSale",()=>sales,"sale");
+ PIL_TABS.push(["trash","🗑 Corbeille"]);
+ const lab={product:"Produit",client:"Client",sale:"Facture"};
+ window.pilTrash=function(){const l=trash();
+  return '<div class="muted" style="margin-bottom:8px">Éléments supprimés gardés '+DAYS+' jours sur cet appareil.</div>'+(l.map((x,i)=>{const it=x.item,n=it.name||it.clientName||it.invoiceNo||"—";
+   return '<div class="item"><div class="itemhead"><strong>'+esc(lab[x.type])+' — '+esc(n)+(x.type==="sale"?' • '+esc(it.invoiceNo||""):"")+'</strong></div><div class="muted">'+esc(new Date(x.t).toLocaleString("fr-FR"))+(x.by?' • '+esc(x.by):"")+'</div><div class="actions"><button class="small" onclick="pilRestore('+i+')">↩ Restaurer</button><button class="small btnred" onclick="pilPurge('+i+')">Supprimer pour de bon</button></div></div>'}).join("")||'<p class="muted">Corbeille vide.</p>')};
+ window.pilRestore=function(i){const t=trash(),x=t[i];if(!x||!isAdmin())return;const it=x.item;
+  if(x.type==="product"){if(!products.some(p=>String(p.id)===String(it.id)))products.push(it);write("madaProducts",products);renderProducts();renderSaleProducts()}
+  else if(x.type==="client"){if(!clients.some(c=>String(c.id)===String(it.id)))clients.push(it);write("madaClients",clients);renderClients();renderClientSelect()}
+  else{if(!sales.some(s=>String(s.id)===String(it.id))){if(!it.cancelled&&!isDoc(it))for(const l of getItems(it)){const p=products.find(z=>String(z.id)===String(l.productId));if(p&&p.hasStock!==false)stockAdj(p,-Number(l.qty||0))}sales.push(it)}write("madaSales",sales);write("madaProducts",products);renderHistory();renderDashboard();renderProducts()}
+  try{logEvent("Restauré depuis la corbeille : "+lab[x.type]+" "+(it.name||it.clientName||it.invoiceNo||""));write("madaSales",sales)}catch(_){}
+  t.splice(i,1);trashSave(t);renderPilotage();notify("Restauré")};
+ window.pilPurge=function(i){if(!confirm("Supprimer définitivement ?"))return;const t=trash();t.splice(i,1);trashSave(t);renderPilotage()};
+ const _rp=window.renderPilotage;
+ window.renderPilotage=function(){if(pilTab!=="trash")return _rp();if(!isAdmin())return;
+  $("pilTabs").innerHTML=PIL_TABS.map(([k,l])=>'<button type="button" class="small '+(k===pilTab?"":"btn2")+'" onclick="pilTab=\''+k+'\';renderPilotage()">'+l+'</button>').join("");$("pilBody").innerHTML=pilTrash()};
+
+ /* ---------- 3. LANGUE Malagasy / Français ---------- */
+ const MG={"Accueil":"Fandraisana","Produits":"Entana","Clients":"Mpanjifa","Livraison":"Fandefasana","Factures":"Faktiora","Proforma":"Proforma","Rapport":"Tatitra","Achats / Dépenses":"Fividianana / Lany","Pilotage":"Fitarihana","Paramètres":"Fanamboarana","Enregistrer":"Tehirizina","Annuler":"Foanana","Supprimer":"Fafana","Modifier":"Ovaina","Retirer":"Esorina","Fermer":"Akatona","Imprimer":"Hanonta","Déconnexion":"Hivoaka","Déconnecter":"Hivoaka","Valider":"Ankatoavina","Voir":"Jereo","Rechercher":"Karohy","Liste des produits":"Lisitry ny entana","Liste des clients":"Lisitry ny mpanjifa","Dernières ventes":"Varotra farany","Créances (non payé)":"Trosa (tsy voaloa)","Paiement":"Fandoavana","Livraisons":"Fandefasana","Factures ":"Faktiora","Sauvegarde":"Fampiasana tahiry","Sécurité":"Fiarovana","Stock":"Tahiry","Caisse":"Kaisy","Stats":"Statistika","Journal":"Gazety","Livreurs":"Mpandefa","Nom":"Anarana","Téléphone":"Telefaona","Adresse":"Adiresy","Quantité":"Isa","Prix de vente (Ar)":"Vidin'ny varotra (Ar)","Prix d'achat (Ar) — facultatif":"Vidin'ny fividianana (Ar) — tsy voatery","+ Ajouter un article":"+ Ampiana entana","＋ Ajouter l'article":"＋ Ampiana ny entana","Ajouter l'article":"Ampiana ny entana","VALIDER LA COMMANDE":"HAMPIDIRINA NY FANAMPIANA","Articles de la commande":"Entana nalaina","Enregistrer le produit":"Tehirizina ny entana","Enregistrer le client":"Tehirizina ny mpanjifa","Enregistrer la livraison":"Tehirizina ny fandefasana","Mot de passe Admin":"Teny miafina Admin","Paramètres de la boutique":"Fanamboarana ny boutique"};
+ const orig=new WeakMap();let lang=LS("madaLang")||"fr",busy=false;
+ function tr(n){const raw=n.nodeValue,k=raw.trim();if(!k)return;
+  if(lang==="mg"){if(MG[k]!==undefined){if(!orig.has(n))orig.set(n,raw);n.nodeValue=raw.replace(k,MG[k])}}
+  else if(orig.has(n)){n.nodeValue=orig.get(n);orig.delete(n)}}
+ function walk(root){if(busy)return;busy=true;try{const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:x=>x.parentNode&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode())tr(n)}finally{busy=false}}
+ let tm;new MutationObserver(()=>{if(busy)return;clearTimeout(tm);tm=setTimeout(()=>walk(),120)}).observe(document.body,{childList:true,subtree:true,characterData:true});
+ function setLang(l){lang=l;LS("madaLang",l);document.documentElement.lang=l==="mg"?"mg":"fr";walk();const b=$("langBtn");if(b)b.textContent=l==="mg"?"🇲🇬":"🇫🇷"}
+ /* ---------- 4. NOTIFICATIONS ---------- */
+ let notifOn=LS("madaNotif")==="1"&&window.Notification&&Notification.permission==="granted",seenLiv=null,seenLow=null;
+ function paintBtn(){const b=$("notifBtn");if(b)b.textContent=notifOn?"🔔✓":"🔕"}
+ async function push(title,body){try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r&&r.showNotification)return r.showNotification(title,{body,icon:"icon-192.png",tag:title+body});new Notification(title,{body,icon:"icon-192.png"})}catch(_){}}
+ window.toggleNotif=async function(){
+  if(!window.Notification){notify("Notifications non prises en charge");return}
+  if(notifOn){notifOn=false;LS("madaNotif","0");paintBtn();notify("Notifications désactivées");return}
+  const p=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+  if(p!=="granted"){notify("Permission refusée dans le navigateur");return}
+  notifOn=true;LS("madaNotif","1");paintBtn();notify("Notifications activées");push("MADA SHOP","Notifications activées ✔")};
+ function check(){if(!notifOn||!currentUser)return;
+  const liv=new Set(sales.filter(s=>s.docType==="Livraison"&&!s.cancelled).map(s=>String(s.id))),low=new Set(products.filter(p=>stockState(p)).map(p=>String(p.id)));
+  if(seenLiv===null){seenLiv=liv;seenLow=low;return}
+  if(!isLivreur()||true){sales.filter(s=>liv.has(String(s.id))&&!seenLiv.has(String(s.id))).forEach(s=>push("🚚 Nouvelle commande",(s.clientName||"Client")+(s.invoiceNo?" • "+s.invoiceNo:"")))}
+  if(isAdmin())products.filter(p=>low.has(String(p.id))&&!seenLow.has(String(p.id))).forEach(p=>push(stockState(p)==="out"?"❌ Rupture de stock":"⚠️ Stock bas",p.name+" : "+Number(p.stock||0)));
+  seenLiv=liv;seenLow=low};
+ setInterval(check,20000);
+ /* boutons dans l'en-tête */
+ const th=document.querySelector("header .themeBtn");
+ if(th&&!$("langBtn")){const mk=(id,fn,t)=>{const b=document.createElement("button");b.id=id;b.type="button";b.className=th.className;b.setAttribute("onclick",fn);b.textContent=t;return b};
+  th.before(mk("langBtn","toggleLang()","🇫🇷"),mk("notifBtn","toggleNotif()","🔕"))}
+ window.toggleLang=()=>setLang(lang==="mg"?"fr":"mg");
+ setLang(lang);paintBtn();
+})();
+</script>
 </body>
 </html>
