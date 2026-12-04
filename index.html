@@ -294,7 +294,7 @@ html.dark body.print-invoice,html.dark body.print-report{background:#fff}
 @media(max-width:600px){.invoice .inv-top.inv2{gap:8px}.invoice .inv-logo{width:46px;height:46px}.invoice .inv-co .inv-brand{font-size:15px}.invoice .inv-cl{font-size:8.5px}.invoice .inv-meta .inv-label{font-size:12px;letter-spacing:2px}.invoice .inv-meta{text-align:right!important}}
 @media print{
  body.print-invoice{margin:0!important}
- body.print-invoice .invoice{display:flex!important;flex-direction:column;min-height:271mm}
+ body.print-invoice .invoice{display:flex!important;flex-direction:column;min-height:283mm}
  body.print-invoice .invoice .inv-top{padding-bottom:14px!important}
  body.print-invoice .invoice .inv-brand{font-size:21px!important}
  body.print-invoice .invoice .inv-details{gap:12px!important;margin:14px 0 6px!important}
@@ -306,12 +306,12 @@ html.dark body.print-invoice,html.dark body.print-report{background:#fff}
  body.print-invoice .invoice .inv-totals p{margin:2px 0!important;line-height:1.25!important}
  body.print-invoice .invoice .inv-grand{padding:6px 10px!important;margin-top:4px!important}
  body.print-invoice .invoice .inv-words{margin-top:14px!important;padding:8px 12px!important}
- body.print-invoice .invoice .inv-footer{margin-top:auto!important;padding-top:22px!important;font-size:10px!important}
+ body.print-invoice .invoice .inv-footer{margin-top:auto!important;padding-top:22px!important;padding-bottom:3mm!important;font-size:10px!important}
  body.print-invoice .invoice .inv-slogan em{font-size:11px!important}
  body.print-invoice .invoice .inv-thanks{font-size:8.5px!important}
  body.print-invoice.two-up .sheet{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
  body.print-invoice.two-up .sheet::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #9aa5a0}
- body.print-invoice.two-up .invoice{zoom:.76;width:172mm!important;max-width:172mm!important;min-width:172mm;flex:0 0 auto;margin:0!important;min-height:255mm!important}
+ body.print-invoice.two-up .invoice{zoom:.76;width:172mm!important;max-width:172mm!important;min-width:172mm;flex:0 0 auto;margin:0!important;min-height:264mm!important}
 }
 </style>
 </head>
@@ -822,7 +822,7 @@ const txtBrand=(t,x,yy,sz,bold,c,al)=>{t=T(t);const parts=t.split(/(\b(?:mada|sh
  y+=16;{const lb=isDoc(s)?"Arrêté le présent "+docLabel(s).toLowerCase()+" à la somme de :":"Arrêtée la présente facture à la somme de :",am=amountInWords(total),w1=tw(lb+" ",9,0),L=[];let cur="";String(am).split(/\s+/).filter(Boolean).forEach(w=>{const lim=L.length?495:495-w1,n=cur?cur+" "+w:w;if(cur&&tw(n,10,1)>lim){L.push(cur);cur=w}else cur=n});if(cur)L.push(cur);const bh=14+L.length*15;rect(40,y,515,bh,"0.97 0.99 0.98");txt(lb,50,y+19,9,0,GR);L.forEach((l,i)=>txt(l,i?50:50+w1,y+19+i*15,10,1));if(isDoc(s))txt("Ce document ne constitue pas une facture.",297.5,y+bh+13,7.5,0,GR,"c");y+=bh+(isDoc(s)?38:26)}
  {const cells=s.docType==="Proforma"?[[40,0,"Validité de proforma",s.validite],[305,0,"Conditions de paiement",s.condPay],[40,1,"Mode de règlement",s.modeReg]]:(s.docType==="Facture"?[[40,0,"Délai d'exécution",s.delai],[305,0,"Mode de règlement",s.modeReg],[40,1,"Conditions de règlement",s.condReg]]:[]);const cs=cells.filter(c=>c[3]).map(c=>[c[0],c[1],c[2],fixTerm(c[3])]),rws=[...new Set(cs.map(c=>c[1]))].sort();if(cs.length){const oxf=c=>tw(c[2]+" :",7.5,1)+5,vl=c=>wrapW(c[3],(c[0]<200?250:248)-oxf(c),8,0),hts=rws.map(r=>Math.max(...cs.filter(c=>c[1]===r).map(c=>vl(c).length))*10.5+8),tot=hts.reduce((a,b)=>a+b,0);if(y+tot>(pages.length===0?700:790))np();let yy=y-6;rws.forEach((r,i)=>{cs.filter(c=>c[1]===r).forEach(c=>{const lb=c[2]+" :",ox=oxf(c);txt(lb,c[0],yy,7.5,1,G);vl(c).forEach((l,k)=>txt(l,k?c[0]:c[0]+ox,yy+k*10.5,8))});yy+=hts[i]});y=yy+4}}
  {if(y+165>790)np();y+=14;const sg=(lab,im,cx)=>{line(cx-75,y,cx+75,"0.8 0.84 0.82",.7);txt(lab,cx,y+12,9,1,GR,"c");if(im)ops+=`q 150 0 0 60 ${cx-75} ${H-(y+26)-60} cm /${im} Do Q\n`};sg("Signature du client",s.sigClient?"Im2":null,148);sg("Signature du vendeur",s.sigSeller?"Im3":null,447);{const sz=76,an=8*Math.PI/180,A=sz*Math.cos(an),B=sz*Math.sin(an),cx=s.sigSeller?368:447,cy=H-(y+56);ops+="q "+[A,B,-B,A,cx-(A-B)/2,cy-(A+B)/2].map(v=>v.toFixed(2)).join(" ")+" cm /Im4 Do Q\n"}y+=95}
- {const fy=816-(pages.length===0?HSH:0);line(40,fy-16,555,"0.85 0.89 0.87",.6);txt("Votre style, notre mission",297.5,fy,9.5,1,G,"c");txt("Merci pour votre confiance !",297.5,fy+11,7.5,0,GR,"c")}
+ {const fy=823-(pages.length===0?HSH:0);line(40,fy-16,555,"0.85 0.89 0.87",.6);txt("Votre style, notre mission",297.5,fy,9.5,1,G,"c");txt("Merci pour votre confiance !",297.5,fy+11,7.5,0,GR,"c")}
  pages.push(ops);
  if(copies===2){const k=.7065,dv="q [3 3] 0 d 0.7 0.72 0.71 RG 0.6 w 421 10 m 421 585 l S Q\n";pages=pages.map(c=>"q "+k+" 0 0 "+k+" 0 0 cm\n"+c+"Q\nq "+k+" 0 0 "+k+" 421.5 0 cm\n"+c+"Q\n"+dv)}
  let objs=["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Count "+pages.length+"/Kids["+pages.map((_,i)=>(5+2*i)+" 0 R").join(" ")+"]>>","<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>","<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>"];
@@ -839,7 +839,7 @@ function invoicePdf(share){if(!invoiceCurrent)return;try{let bytes=pdfBuild(invo
  if(share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
  let a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);notify("PDF enregistré : "+name)}catch(e){console.error(e);notify("Erreur PDF")}}
 function getCopies(){const e=document.getElementById("printCopies");return e&&e.value==="2"?2:1}
-function printInvoiceFrame(){if(!invoiceCurrent)return;try{const two=getCopies()===2,ih='<div class="invoice">'+invoiceHtml(invoiceCurrent)+'</div>';let css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n"),f=document.createElement("iframe");f.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0";document.body.appendChild(f);let d=f.contentWindow.document;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(docLabel(invoiceCurrent))+' '+esc(invoiceCurrent.invoiceNo)+'</title><style>'+css+'</style><style>@page{size:A4 '+(two?'landscape;margin:8mm 8mm 5mm':'portrait;margin:12mm 12mm 5mm')+'}html,body{background:#fff!important;color:#111!important;color-scheme:light}</style></head><body class="print-invoice'+(two?' two-up':'')+'">'+(two?'<div class="sheet">'+ih+ih+'</div>':ih)+'</body></html>');d.close();window.__printing=true;let fired=false;const mark=()=>{fired=true};f.contentWindow.addEventListener("beforeprint",mark);window.addEventListener("beforeprint",mark);setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){fired=false}setTimeout(()=>{window.removeEventListener("beforeprint",mark);if(!fired){invoicePdf(false);notify("Impression indisponible ici : PDF enregistré, ouvrez-le pour imprimer")}},1500);setTimeout(()=>{window.__printing=false;f.remove()},20000)},500)}catch(e){console.error(e);invoicePdf(false)}}
+function printInvoiceFrame(){if(!invoiceCurrent)return;try{const two=getCopies()===2,ih='<div class="invoice">'+invoiceHtml(invoiceCurrent)+'</div>';let css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n"),f=document.createElement("iframe");f.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0";document.body.appendChild(f);let d=f.contentWindow.document;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(docLabel(invoiceCurrent))+' '+esc(invoiceCurrent.invoiceNo)+'</title><style>'+css+'</style><style>@page{size:A4 '+(two?'landscape;margin:8mm 8mm 0':'portrait;margin:12mm 12mm 0')+'}html,body{background:#fff!important;color:#111!important;color-scheme:light}</style></head><body class="print-invoice'+(two?' two-up':'')+'">'+(two?'<div class="sheet">'+ih+ih+'</div>':ih)+'</body></html>');d.close();window.__printing=true;let fired=false;const mark=()=>{fired=true};f.contentWindow.addEventListener("beforeprint",mark);window.addEventListener("beforeprint",mark);setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){fired=false}setTimeout(()=>{window.removeEventListener("beforeprint",mark);if(!fired){invoicePdf(false);notify("Impression indisponible ici : PDF enregistré, ouvrez-le pour imprimer")}},1500);setTimeout(()=>{window.__printing=false;f.remove()},20000)},500)}catch(e){console.error(e);invoicePdf(false)}}
 function autoSig(s){try{if(s&&!s.sigSeller&&!s.sigNoAuto&&!s.cancelled&&currentUser){const m=localStorage.getItem("madaMySig_"+currentUser.username);if(m){s.sigSeller=m;s.sigDate=new Date().toISOString();write("madaSales",sales)}}}catch(e){}}
 function openInvoice(id){if(typeof isLivreur==="function"&&isLivreur()){notify("Accès non autorisé pour le livreur");return}let s=sales.find(x=>String(x.id)===String(id));if(!s)return;autoSig(s);invoiceCurrent=s;$("invoicePaper").innerHTML=invoiceHtml(s);$("convertInvoiceBtn").classList.toggle("hidden",!isDoc(s));{const ab=$("archiveInvoiceBtn");ab.classList.toggle("hidden",!(isAdmin()&&!isDoc(s)));ab.textContent=s.archivedAt?"📤 Désarchiver":"📦 Archiver"}$("invoiceModal").classList.add("show")}
 function sigBlockHtml(s){const cell=(lab,img,st)=>`<div style="flex:1;text-align:center;min-width:0"><div style="width:150px;max-width:100%;margin:0 auto;border-top:1px solid #cfd8d3;padding-top:4px;font-size:10px;font-weight:700;color:#4b5750">${lab}</div><div style="position:relative;height:90px;width:150px;max-width:100%;margin:0 auto">${img?`<img src="${img}" alt="" style="position:absolute;left:50%;top:18px;width:125px;max-width:100%;height:auto;margin-left:-62px">`:""}${st?`<img src="${STAMP_PNG}" alt="" style="position:absolute;left:50%;top:0;width:84px;margin-left:${img?-108:-42}px;transform:rotate(-8deg)">`:""}</div></div>`;return `<div style="display:flex;gap:16px;margin:26px 0 8px;justify-content:space-between;break-inside:avoid;align-items:flex-start">${cell("Signature du client",s.sigClient,false)}${cell("Signature du vendeur",s.sigSeller,true)}</div>`}
@@ -1524,6 +1524,95 @@ function clientNewDoc(id,type){
  try{const e=$("printCopies");if(e){e.value=localStorage.getItem("madaPrintCopies")==="2"?"2":"1";e.addEventListener("change",()=>{try{localStorage.setItem("madaPrintCopies",e.value)}catch(_){}})}}catch(_){}
  try{const q=$("saleQty");if(q)q.addEventListener("input",()=>{const p=products.find(x=>String(x.id)===$("saleProduct").value);if(!p)return;const cur=$("salePrice").value;if(!isAdmin()||cur===""||allowedPrices(p).includes(Number(cur)))$("salePrice").value=tierPrice(p,Math.max(1,Math.floor(Number(q.value))||1))})}catch(_){}
 
+})();
+</script>
+
+<script>
+/* ===== Stock : résumé, entrée/sortie, inventaire  +  Relances WhatsApp automatiques (sans toucher à Firebase) ===== */
+(function(){
+ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(_){return null}};
+ const ov0=(id,z)=>{const o=document.getElementById(id);if(o)o.remove();const d=document.createElement("div");d.id=id;d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:"+(z||335)+";overflow:auto;padding:14px";document.body.appendChild(d);return d};
+ const box=h=>'<div style="background:#fff;color:#1d2923;border-radius:16px;padding:16px;max-width:480px;margin:0 auto">'+h+'</div>';
+ const stockProds=()=>products.filter(p=>p.hasStock!==false).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+ const saveStock=()=>{write("madaProducts",products);write("madaSales",sales);try{renderProducts();renderDashboard()}catch(_){}};
+
+ /* ---- barre stock sur la page Produits ---- */
+ const nb=document.getElementById("newProductBtn");
+ if(nb){const t=document.createElement("div");t.id="stockTools";
+  t.innerHTML='<div id="stockSummary" class="item" style="margin-bottom:10px"></div><div id="stockBtns" style="display:flex;gap:8px;margin-bottom:12px"><button type="button" class="btn2" id="entryBtn" style="flex:1">＋ Entrée / sortie</button><button type="button" class="btn2" id="invBtn" style="flex:1">📋 Inventaire</button></div>';
+  nb.parentNode.insertBefore(t,nb.nextSibling);
+  document.getElementById("entryBtn").onclick=openEntry;document.getElementById("invBtn").onclick=openInventory}
+ window.renderStockSummary=function(){const t=$("stockTools");if(!t)return;const ok=currentUser&&!isLivreur();t.classList.toggle("hidden",!ok);if(!ok)return;
+  const sp=stockProds();let u=0,vc=0,vs=0,out=0,low=0;sp.forEach(p=>{const st=Math.max(0,Number(p.stock||0));u+=st;vc+=st*Number(p.cost||0);vs+=st*Number(p.sell??p.price??0);const k=stockState(p);if(k==="out")out++;else if(k==="low")low++});
+  $("stockSummary").innerHTML='<b>📦 Stock</b> : '+u+' pièces • '+sp.length+' produits<br><span class="muted">Valeur de vente : <b>'+money(vs)+'</b>'+(isAdmin()&&vc>0?' • Valeur d\'achat : <b>'+money(vc)+'</b>':'')+'</span>'+((out||low)?'<br><span style="color:#b42323">'+(out?'❌ '+out+' en rupture':'')+(out&&low?' • ':'')+(low?'⚠ '+low+' stock bas':'')+'</span>':'');
+  $("stockBtns").classList.toggle("hidden",!isAdmin())};
+ const _rp=window.renderProducts;window.renderProducts=function(){const r=_rp.apply(this,arguments);try{renderStockSummary()}catch(_){}return r};
+
+ /* ---- entrée / sortie ---- */
+ function openEntry(){
+  if(!isAdmin()){notify("Action réservée à Admin");return}
+  const ov=ov0("entryModal");
+  ov.innerHTML=box('<h3 style="margin:0 0 6px">Mouvement de stock</h3><label>Type</label><select id="enType"><option value="in">Entrée (réception, réapprovisionnement)</option><option value="out">Sortie (casse, perte, don)</option></select><label>Produit</label><select id="enProd">'+stockProds().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — stock '+Number(p.stock||0)+'</option>').join("")+'</select><label>Quantité</label><input id="enQty" type="number" min="1" inputmode="numeric" placeholder="Quantité"><label>Note (facultatif)</label><input id="enNote" placeholder="Ex. fournisseur, motif"><button type="button" id="enOk" style="width:100%;margin-top:12px">Enregistrer</button><button type="button" class="btn2" id="enNo" style="width:100%;margin-top:7px">Annuler</button>');
+  ov.querySelector("#enNo").onclick=()=>ov.remove();
+  ov.querySelector("#enOk").onclick=()=>{const p=products.find(x=>String(x.id)===ov.querySelector("#enProd").value),q=Math.floor(Number(ov.querySelector("#enQty").value)),out=ov.querySelector("#enType").value==="out",note=ov.querySelector("#enNote").value.trim();
+   if(!p||!(q>0)){notify("Choisissez un produit et une quantité");return}
+   const d=out?-q:q,a=Number(p.stock||0);if(a+d<0){notify("Stock insuffisant (stock actuel : "+a+")");return}
+   stockAdj(p,d);logEvent((out?"Sortie":"Entrée")+" de stock « "+p.name+" » : "+(d>0?"+":"")+d+" ("+a+" → "+(a+d)+")"+(note?" • "+note:""));saveStock();ov.remove();notify("Stock mis à jour : "+p.name+" = "+(a+d))};
+ }
+
+ /* ---- inventaire ---- */
+ function openInventory(){
+  if(!isAdmin()){notify("Action réservée à Admin");return}
+  const ov=ov0("invModal");
+  ov.innerHTML=box('<h3 style="margin:0 0 2px">📋 Inventaire</h3><p class="muted" style="margin:0 0 8px">Saisissez la quantité comptée. Laissez vide si non compté. Seuls les écarts sont corrigés.</p><input id="ivQ" placeholder="Rechercher un produit..." autocomplete="off"><div id="ivList" style="margin-top:8px"></div><div id="ivSum" class="muted" style="margin-top:10px"></div><button type="button" id="ivOk" style="width:100%;margin-top:10px">Appliquer l\'inventaire</button><button type="button" class="btn2" id="ivNo" style="width:100%;margin-top:7px">Fermer</button>');
+  const list=ov.querySelector("#ivList"),vals={};
+  const nz=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const draw=()=>{const t=nz(ov.querySelector("#ivQ").value).trim();list.innerHTML=stockProds().filter(p=>!t||nz(p.name).includes(t)).map(p=>{const v=vals[p.id];const d=v===undefined||v===""?null:Number(v)-Number(p.stock||0);return'<div class="ivRow" data-id="'+esc(p.id)+'" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e5ece7"><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div class="muted">Stock système : '+Number(p.stock||0)+'</div></div><div style="width:84px"><input class="ivIn" type="number" min="0" inputmode="numeric" placeholder="Compté" value="'+(v===undefined?"":esc(v))+'"></div><div class="ivD" style="width:46px;text-align:right;font-weight:700;color:'+(d>0?"#087b50":d<0?"#c73535":"#718078")+'">'+(d===null?"":(d>0?"+":"")+d)+'</div></div>'}).join("")||'<p class="muted">Aucun produit.</p>';sum()};
+  const sum=()=>{let n=0,net=0;Object.keys(vals).forEach(id=>{if(vals[id]==="")return;const p=products.find(x=>String(x.id)===id);if(!p)return;const d=Number(vals[id])-Number(p.stock||0);if(d){n++;net+=d}});ov.querySelector("#ivSum").textContent=n?n+" écart(s) • variation nette : "+(net>0?"+":"")+net+" pièces":"Aucun écart pour le moment."};
+  draw();
+  ov.querySelector("#ivQ").addEventListener("input",draw);
+  list.addEventListener("input",e=>{if(!e.target.classList.contains("ivIn"))return;const row=e.target.closest(".ivRow"),id=row.dataset.id,p=products.find(x=>String(x.id)===id);vals[id]=e.target.value;const d=e.target.value===""?null:Number(e.target.value)-Number(p.stock||0),el=row.querySelector(".ivD");el.textContent=d===null?"":(d>0?"+":"")+d;el.style.color=d>0?"#087b50":d<0?"#c73535":"#718078";sum()});
+  ov.querySelector("#ivNo").onclick=()=>ov.remove();
+  ov.querySelector("#ivOk").onclick=()=>{const ch=[];Object.keys(vals).forEach(id=>{if(vals[id]===""||!(Number(vals[id])>=0))return;const p=products.find(x=>String(x.id)===id);if(!p)return;const a=Number(p.stock||0),b=Math.floor(Number(vals[id])),d=b-a;if(d)ch.push([p,a,b,d])});
+   if(!ch.length){notify("Aucun écart à corriger");return}
+   if(!confirm("Corriger le stock de "+ch.length+" produit(s) ?"))return;
+   ch.forEach(([p,a,b,d])=>{stockAdj(p,d);logEvent("Inventaire « "+p.name+" » : "+a+" → "+b+" ("+(d>0?"+":"")+d+")")});
+   saveStock();ov.remove();notify("Inventaire appliqué : "+ch.length+" produit(s) corrigé(s)")};
+ }
+
+ /* ---- Relances WhatsApp ---- */
+ const cli=id=>clients.find(c=>String(c.id)===String(id));
+ function relItems(){
+  const out=[],today=dateKey();
+  sales.forEach(s=>{if(!relanceDue(s))return;const c=cli(s.clientId),ph=waDigits(s.clientPhone||(c&&c.phone)||"");if(ph.length<11)return;
+   out.push({k:"pf",ids:[s.id],name:s.clientName||"Client",ph,label:"Proforma "+s.invoiceNo+" • "+money(saleTotal(s)),late:relanceDue(s),msg:relanceMsg(s)})});
+  creanceList().forEach(c=>{const ph=waDigits(c.phone);if(ph.length<11)return;
+   const rap=c.items.map(i=>i.rappel).filter(Boolean).sort()[0]||"";let due;
+   if(rap)due=rap<=today;else{const last=c.items.map(i=>i.relanceAt).filter(Boolean).sort().pop();due=!last||(Date.now()-new Date(last).getTime())>=relanceDays()*864e5}
+   if(due)out.push({k:"cr",ids:c.items.map(i=>i.id),name:c.name,ph,label:"Créance • reste "+money(c.due)+" ("+c.items.length+" commande"+(c.items.length>1?"s":"")+")",late:Math.max(...c.items.map(i=>i.late||0)),msg:creanceMsg(c)})});
+  return out;
+ }
+ function markDone(it){const now=new Date().toISOString();it.ids.forEach(id=>{const s=sales.find(v=>String(v.id)===String(id));if(s){s.relanceAt=now;s.relanceCount=Number(s.relanceCount||0)+1;delete s.rappelDate}});write("madaSales",sales);try{afterRappel()}catch(_){}}
+ function postpone(it){const tm=localDateKey(new Date(Date.now()+864e5));it.ids.forEach(id=>{const s=sales.find(v=>String(v.id)===String(id));if(s)s.rappelDate=tm});write("madaSales",sales);try{afterRappel()}catch(_){}}
+ function openRelances(auto){
+  const items=relItems();
+  if(auto&&!items.length)return;
+  const ov=ov0("relModal",336);
+  const draw=()=>{
+   ov.innerHTML=box('<h3 style="margin:0 0 2px">💬 Relances WhatsApp</h3><p class="muted" style="margin:0 0 8px">Clients avec un numéro. Touchez « Envoyer » : WhatsApp s\'ouvre avec le message prêt, il suffit d\'appuyer sur Envoyer.</p>'+(items.length?items.map((it,i)=>'<div class="item" data-i="'+i+'"><div class="itemhead"><strong>'+esc(it.name)+'</strong><span class="muted">'+(it.late?it.late+' j':'')+'</span></div><div class="muted">'+esc(it.label)+'</div><div class="muted" style="font-size:11px">+'+esc(it.ph)+'</div><div class="actions"><a class="relSend" data-i="'+i+'" href="https://wa.me/'+it.ph+'?text='+encodeURIComponent(it.msg)+'" target="_blank" rel="noopener" style="display:inline-block;padding:8px 14px;border-radius:10px;background:#087b50;color:#fff;text-decoration:none;font-weight:700">💬 Envoyer</a><button type="button" class="btn2 relLater" data-i="'+i+'">Demain</button></div></div>').join(""):'<p class="muted">Aucune relance à faire 🎉</p>')+'<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px"><input type="checkbox" id="relAuto" style="width:auto" '+(ls("madaAutoRel")!=="0"?"checked":"")+'> Ouvrir cette liste automatiquement chaque jour</label><button type="button" class="btn2" id="relClose" style="width:100%;margin-top:10px">Fermer</button>');
+   ov.querySelector("#relClose").onclick=()=>ov.remove();
+   ov.querySelector("#relAuto").onchange=e=>ls("madaAutoRel",e.target.checked?"1":"0");
+   ov.querySelectorAll(".relSend").forEach(a=>a.addEventListener("click",()=>{const i=Number(a.dataset.i),it=items[i];setTimeout(()=>{markDone(it);items.splice(i,1);draw()},500)}));
+   ov.querySelectorAll(".relLater").forEach(b=>b.addEventListener("click",()=>{const i=Number(b.dataset.i);postpone(items[i]);items.splice(i,1);draw()}));
+  };
+  draw();
+ }
+ window.openRelances=openRelances;
+ const pb=document.getElementById("proformaSearch");
+ if(pb){const b=document.createElement("button");b.type="button";b.id="relWaBtn";b.className="btn2";b.style.cssText="width:100%;margin-bottom:8px";b.textContent="💬 Relances WhatsApp";b.onclick=()=>openRelances(false);pb.parentNode.insertBefore(b,pb)}
+ const _rb=window.renderRappelBanner;window.renderRappelBanner=function(){const r=_rb.apply(this,arguments);try{const b=$("relanceReminder");if(b&&!b.classList.contains("hidden")&&!b.querySelector(".relWa")){const x=document.createElement("button");x.type="button";x.className="btn2 relWa";x.style.cssText="margin-top:8px;width:100%";x.textContent="💬 Relancer par WhatsApp";x.onclick=()=>openRelances(false);b.appendChild(x)}}catch(_){}return r};
+ /* ouverture automatique une fois par jour */
+ setInterval(()=>{try{if(!currentUser||isLivreur()||ls("madaAutoRel")==="0"||ls("madaRelDay")===dateKey())return;if(document.body.classList.contains("print-invoice")||document.getElementById("relModal")||document.getElementById("invoiceModal").classList.contains("show"))return;if(!sales.length)return;const n=relItems().length;if(!n)return;ls("madaRelDay",dateKey());openRelances(true)}catch(_){}},20000);
 })();
 </script>
 
