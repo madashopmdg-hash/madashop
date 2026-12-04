@@ -283,35 +283,35 @@ html.dark body.print-invoice,html.dark body.print-report{background:#fff}
 .invoice .inv-cl{font-size:10px;color:#747e78;line-height:1.55}
 .invoice .inv-meta{margin-left:auto;flex:0 0 auto;text-align:right!important;display:flex;flex-direction:column;align-items:flex-end}
 .invoice .inv-dt{font-size:10px;color:#747e78;margin-top:2px}
-.invoice .inv-details{gap:12px;margin:18px 0}
-.invoice .inv-panel{padding:11px 14px;line-height:1.7}
-.invoice table{margin:16px 0}.invoice th{padding:8px 10px}.invoice td{padding:11px 10px}
+.invoice .inv-details{gap:12px;margin:14px 0 6px}
+.invoice .inv-panel{padding:8px 14px;line-height:1.4}
+.invoice table{margin:8px 0}.invoice th{padding:7px 10px}.invoice td{padding:7px 10px}
 .invoice .inv-totals{margin-top:14px}.invoice .inv-totals p{margin:2px 0;line-height:1.25}
 .invoice .inv-grand{padding:6px 10px;margin-top:4px!important}
-.invoice .inv-words{margin-top:18px;padding:9px 12px}
+.invoice .inv-words{margin-top:14px;padding:8px 12px}
 .invoice .inv-footer{margin-top:22px;padding-top:6px}
 .invoice .inv-slogan em{font-size:12px}.invoice .inv-line{flex:0 0 34px}.invoice .inv-thanks{font-size:9px}
 @media(max-width:600px){.invoice .inv-top.inv2{gap:8px}.invoice .inv-logo{width:46px;height:46px}.invoice .inv-co .inv-brand{font-size:15px}.invoice .inv-cl{font-size:8.5px}.invoice .inv-meta .inv-label{font-size:12px;letter-spacing:2px}.invoice .inv-meta{text-align:right!important}}
 @media print{
  body.print-invoice{margin:0!important}
- body.print-invoice .invoice{display:flex!important;flex-direction:column;min-height:266mm}
+ body.print-invoice .invoice{display:flex!important;flex-direction:column;min-height:271mm}
  body.print-invoice .invoice .inv-top{padding-bottom:14px!important}
  body.print-invoice .invoice .inv-brand{font-size:21px!important}
- body.print-invoice .invoice .inv-details{gap:12px!important;margin:18px 0!important}
- body.print-invoice .invoice .inv-panel{padding:10px 14px!important;line-height:1.7!important}
- body.print-invoice .invoice table{margin:16px 0!important}
- body.print-invoice .invoice th{padding:8px 10px!important}
- body.print-invoice .invoice td{padding:11px 10px!important}
+ body.print-invoice .invoice .inv-details{gap:12px!important;margin:14px 0 6px!important}
+ body.print-invoice .invoice .inv-panel{padding:8px 14px!important;line-height:1.4!important}
+ body.print-invoice .invoice table{margin:8px 0!important}
+ body.print-invoice .invoice th{padding:7px 10px!important}
+ body.print-invoice .invoice td{padding:7px 10px!important}
  body.print-invoice .invoice .inv-totals{margin:14px 0 0 auto!important}
  body.print-invoice .invoice .inv-totals p{margin:2px 0!important;line-height:1.25!important}
  body.print-invoice .invoice .inv-grand{padding:6px 10px!important;margin-top:4px!important}
- body.print-invoice .invoice .inv-words{margin-top:18px!important;padding:9px 12px!important}
+ body.print-invoice .invoice .inv-words{margin-top:14px!important;padding:8px 12px!important}
  body.print-invoice .invoice .inv-footer{margin-top:auto!important;padding-top:22px!important;font-size:10px!important}
  body.print-invoice .invoice .inv-slogan em{font-size:11px!important}
  body.print-invoice .invoice .inv-thanks{font-size:8.5px!important}
  body.print-invoice.two-up .sheet{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
  body.print-invoice.two-up .sheet::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #9aa5a0}
- body.print-invoice.two-up .invoice{zoom:.76;width:172mm!important;max-width:172mm!important;min-width:172mm;flex:0 0 auto;margin:0!important;min-height:246mm!important}
+ body.print-invoice.two-up .invoice{zoom:.76;width:172mm!important;max-width:172mm!important;min-width:172mm;flex:0 0 auto;margin:0!important;min-height:255mm!important}
 }
 </style>
 </head>
@@ -799,7 +799,7 @@ const txtBrand=(t,x,yy,sz,bold,c,al)=>{t=T(t);const parts=t.split(/(\b(?:mada|sh
  const vRows=[];if(sPhone)vRows.push({ic:"phone",t:sPhone});if(sMail)vRows.push({ic:"mail",t:sMail});
  const cRows=[];if(s.nifMode){cRows.push({ind:1,t:"NIF : "+(s.clientNif||"")});cRows.push({ind:1,t:"STAT : "+(s.clientStat||"")})}if(p1)cRows.push({ic:"phone",t:p1});if(p2)cRows.push({ind:1,t:p2});if(cMail)cRows.push({ic:"mail",t:cMail});
  if(s.delivery==="Livraison"){wrap(cAddr||"adresse non renseignée",44).forEach((l,i)=>cRows.push(i?{ind:1,t:l}:{ic:"pin",t:l}));if(s.deliveryDate)cRows.push({ic:"cal",t:fmtYmd(s.deliveryDate)})}else if(s.deliveryDate)cRows.push({ic:"cal",t:fmtYmd(s.deliveryDate)});
- const bh=n=>52+(Math.max(1,n)-1)*12,vh=bh(vRows.length),ch=bh(cRows.length),TB=116+Math.max(vh,ch)+16;
+ const bh=n=>52+(Math.max(1,n)-1)*12,vh=bh(vRows.length),ch=bh(cRows.length),TB=116+Math.max(vh,ch)+10;
  rect(40,116,250,vh,"0.95 0.97 0.96");rect(305,116,250,ch,"0.95 0.97 0.96");
  const drawRows=(rows,bx)=>rows.forEach((r,i)=>{const yy=160+i*12;if(r.ic)icon(r.ic,bx+10,yy-8.4);txt(r.t,bx+((r.ic||r.ind)?27:10),yy,9)});
  txt("VENDEUR",50,131,8,1,G);txt(sName,50,146,10,1);drawRows(vRows,40);
@@ -810,7 +810,7 @@ const txtBrand=(t,x,yy,sz,bold,c,al)=>{t=T(t);const parts=t.split(/(\b(?:mada|sh
  items.forEach(x=>{let ls=wrap(x.productName,50),nl=x.note?wrap(String(x.note).replace(/\s*\n\s*/g," / "),78):[];if(y+ls.length*13+nl.length*10>(pages.length===0?735:790))np();
   ls.forEach((l,i)=>{txt(l,48,y+i*13,10);if(i===0){txt(String(x.qty),330,y,10);txt(money(x.price),465,y,10,0,INK,"r");txt(money(x.subtotal??x.qty*x.price),547,y,10,0,INK,"r")}});
   nl.forEach((l,k)=>txt(l,48,y+ls.length*13+k*10-2,8.5,0,GR));
-  {const bl=nl.length?y+ls.length*13+(nl.length-1)*10-2:y+(ls.length-1)*13;line(40,bl+9,555,"0.85 0.89 0.87",.6);y=bl+9+17}});
+  {const bl=nl.length?y+ls.length*13+(nl.length-1)*10-2:y+(ls.length-1)*13;line(40,bl+7,555,"0.85 0.89 0.87",.6);y=bl+7+13}});
  if(y>(pages.length===0?480:640))np();
  y+=16;
  const row=(a,b,bold)=>{txt(a,340,y,10,bold);txt(b,555,y,10,1,INK,"r");y+=13};
@@ -822,7 +822,7 @@ const txtBrand=(t,x,yy,sz,bold,c,al)=>{t=T(t);const parts=t.split(/(\b(?:mada|sh
  y+=16;{const lb=isDoc(s)?"Arrêté le présent "+docLabel(s).toLowerCase()+" à la somme de :":"Arrêtée la présente facture à la somme de :",am=amountInWords(total),w1=tw(lb+" ",9,0),L=[];let cur="";String(am).split(/\s+/).filter(Boolean).forEach(w=>{const lim=L.length?495:495-w1,n=cur?cur+" "+w:w;if(cur&&tw(n,10,1)>lim){L.push(cur);cur=w}else cur=n});if(cur)L.push(cur);const bh=14+L.length*15;rect(40,y,515,bh,"0.97 0.99 0.98");txt(lb,50,y+19,9,0,GR);L.forEach((l,i)=>txt(l,i?50:50+w1,y+19+i*15,10,1));if(isDoc(s))txt("Ce document ne constitue pas une facture.",297.5,y+bh+13,7.5,0,GR,"c");y+=bh+(isDoc(s)?38:26)}
  {const cells=s.docType==="Proforma"?[[40,0,"Validité de proforma",s.validite],[305,0,"Conditions de paiement",s.condPay],[40,1,"Mode de règlement",s.modeReg]]:(s.docType==="Facture"?[[40,0,"Délai d'exécution",s.delai],[305,0,"Mode de règlement",s.modeReg],[40,1,"Conditions de règlement",s.condReg]]:[]);const cs=cells.filter(c=>c[3]).map(c=>[c[0],c[1],c[2],fixTerm(c[3])]),rws=[...new Set(cs.map(c=>c[1]))].sort();if(cs.length){const oxf=c=>tw(c[2]+" :",7.5,1)+5,vl=c=>wrapW(c[3],(c[0]<200?250:248)-oxf(c),8,0),hts=rws.map(r=>Math.max(...cs.filter(c=>c[1]===r).map(c=>vl(c).length))*10.5+8),tot=hts.reduce((a,b)=>a+b,0);if(y+tot>(pages.length===0?700:790))np();let yy=y-6;rws.forEach((r,i)=>{cs.filter(c=>c[1]===r).forEach(c=>{const lb=c[2]+" :",ox=oxf(c);txt(lb,c[0],yy,7.5,1,G);vl(c).forEach((l,k)=>txt(l,k?c[0]:c[0]+ox,yy+k*10.5,8))});yy+=hts[i]});y=yy+4}}
  {if(y+165>790)np();y+=14;const sg=(lab,im,cx)=>{line(cx-75,y,cx+75,"0.8 0.84 0.82",.7);txt(lab,cx,y+12,9,1,GR,"c");if(im)ops+=`q 150 0 0 60 ${cx-75} ${H-(y+26)-60} cm /${im} Do Q\n`};sg("Signature du client",s.sigClient?"Im2":null,148);sg("Signature du vendeur",s.sigSeller?"Im3":null,447);{const sz=76,an=8*Math.PI/180,A=sz*Math.cos(an),B=sz*Math.sin(an),cx=s.sigSeller?368:447,cy=H-(y+56);ops+="q "+[A,B,-B,A,cx-(A-B)/2,cy-(A+B)/2].map(v=>v.toFixed(2)).join(" ")+" cm /Im4 Do Q\n"}y+=95}
- {const fy=808-(pages.length===0?HSH:0);line(40,fy-16,555,"0.85 0.89 0.87",.6);txt("Votre style, notre mission",297.5,fy,9.5,1,G,"c");txt("Merci pour votre confiance !",297.5,fy+11,7.5,0,GR,"c")}
+ {const fy=816-(pages.length===0?HSH:0);line(40,fy-16,555,"0.85 0.89 0.87",.6);txt("Votre style, notre mission",297.5,fy,9.5,1,G,"c");txt("Merci pour votre confiance !",297.5,fy+11,7.5,0,GR,"c")}
  pages.push(ops);
  if(copies===2){const k=.7065,dv="q [3 3] 0 d 0.7 0.72 0.71 RG 0.6 w 421 10 m 421 585 l S Q\n";pages=pages.map(c=>"q "+k+" 0 0 "+k+" 0 0 cm\n"+c+"Q\nq "+k+" 0 0 "+k+" 421.5 0 cm\n"+c+"Q\n"+dv)}
  let objs=["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Count "+pages.length+"/Kids["+pages.map((_,i)=>(5+2*i)+" 0 R").join(" ")+"]>>","<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>","<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>"];
@@ -839,7 +839,7 @@ function invoicePdf(share){if(!invoiceCurrent)return;try{let bytes=pdfBuild(invo
  if(share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
  let a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);notify("PDF enregistré : "+name)}catch(e){console.error(e);notify("Erreur PDF")}}
 function getCopies(){const e=document.getElementById("printCopies");return e&&e.value==="2"?2:1}
-function printInvoiceFrame(){if(!invoiceCurrent)return;try{const two=getCopies()===2,ih='<div class="invoice">'+invoiceHtml(invoiceCurrent)+'</div>';let css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n"),f=document.createElement("iframe");f.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0";document.body.appendChild(f);let d=f.contentWindow.document;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(docLabel(invoiceCurrent))+' '+esc(invoiceCurrent.invoiceNo)+'</title><style>'+css+'</style><style>@page{size:A4 '+(two?'landscape;margin:8mm':'portrait;margin:12mm')+'}html,body{background:#fff!important;color:#111!important;color-scheme:light}</style></head><body class="print-invoice'+(two?' two-up':'')+'">'+(two?'<div class="sheet">'+ih+ih+'</div>':ih)+'</body></html>');d.close();window.__printing=true;let fired=false;const mark=()=>{fired=true};f.contentWindow.addEventListener("beforeprint",mark);window.addEventListener("beforeprint",mark);setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){fired=false}setTimeout(()=>{window.removeEventListener("beforeprint",mark);if(!fired){invoicePdf(false);notify("Impression indisponible ici : PDF enregistré, ouvrez-le pour imprimer")}},1500);setTimeout(()=>{window.__printing=false;f.remove()},20000)},500)}catch(e){console.error(e);invoicePdf(false)}}
+function printInvoiceFrame(){if(!invoiceCurrent)return;try{const two=getCopies()===2,ih='<div class="invoice">'+invoiceHtml(invoiceCurrent)+'</div>';let css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n"),f=document.createElement("iframe");f.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0";document.body.appendChild(f);let d=f.contentWindow.document;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(docLabel(invoiceCurrent))+' '+esc(invoiceCurrent.invoiceNo)+'</title><style>'+css+'</style><style>@page{size:A4 '+(two?'landscape;margin:8mm 8mm 5mm':'portrait;margin:12mm 12mm 5mm')+'}html,body{background:#fff!important;color:#111!important;color-scheme:light}</style></head><body class="print-invoice'+(two?' two-up':'')+'">'+(two?'<div class="sheet">'+ih+ih+'</div>':ih)+'</body></html>');d.close();window.__printing=true;let fired=false;const mark=()=>{fired=true};f.contentWindow.addEventListener("beforeprint",mark);window.addEventListener("beforeprint",mark);setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){fired=false}setTimeout(()=>{window.removeEventListener("beforeprint",mark);if(!fired){invoicePdf(false);notify("Impression indisponible ici : PDF enregistré, ouvrez-le pour imprimer")}},1500);setTimeout(()=>{window.__printing=false;f.remove()},20000)},500)}catch(e){console.error(e);invoicePdf(false)}}
 function autoSig(s){try{if(s&&!s.sigSeller&&!s.sigNoAuto&&!s.cancelled&&currentUser){const m=localStorage.getItem("madaMySig_"+currentUser.username);if(m){s.sigSeller=m;s.sigDate=new Date().toISOString();write("madaSales",sales)}}}catch(e){}}
 function openInvoice(id){if(typeof isLivreur==="function"&&isLivreur()){notify("Accès non autorisé pour le livreur");return}let s=sales.find(x=>String(x.id)===String(id));if(!s)return;autoSig(s);invoiceCurrent=s;$("invoicePaper").innerHTML=invoiceHtml(s);$("convertInvoiceBtn").classList.toggle("hidden",!isDoc(s));{const ab=$("archiveInvoiceBtn");ab.classList.toggle("hidden",!(isAdmin()&&!isDoc(s)));ab.textContent=s.archivedAt?"📤 Désarchiver":"📦 Archiver"}$("invoiceModal").classList.add("show")}
 function sigBlockHtml(s){const cell=(lab,img,st)=>`<div style="flex:1;text-align:center;min-width:0"><div style="width:150px;max-width:100%;margin:0 auto;border-top:1px solid #cfd8d3;padding-top:4px;font-size:10px;font-weight:700;color:#4b5750">${lab}</div><div style="position:relative;height:90px;width:150px;max-width:100%;margin:0 auto">${img?`<img src="${img}" alt="" style="position:absolute;left:50%;top:18px;width:125px;max-width:100%;height:auto;margin-left:-62px">`:""}${st?`<img src="${STAMP_PNG}" alt="" style="position:absolute;left:50%;top:0;width:84px;margin-left:${img?-108:-42}px;transform:rotate(-8deg)">`:""}</div></div>`;return `<div style="display:flex;gap:16px;margin:26px 0 8px;justify-content:space-between;break-inside:avoid;align-items:flex-start">${cell("Signature du client",s.sigClient,false)}${cell("Signature du vendeur",s.sigSeller,true)}</div>`}
@@ -1475,9 +1475,9 @@ function clientNewDoc(id,type){
  function pick(id){sel.value=id;sel.dispatchEvent(new Event("change",{bubbles:true}));q.value=label();box.classList.add("hidden");q.blur()}
  q.addEventListener("focus",()=>{q.select();show()});
  q.addEventListener("input",show);
- box.addEventListener("pointerdown",e=>{const d=e.target.closest("[data-id]");if(d){e.preventDefault();pick(d.getAttribute("data-id"))}});
- document.addEventListener("pointerdown",e=>{if(!wrap.contains(e.target)){box.classList.add("hidden");if(document.activeElement!==q)q.value=label()}});
- q.addEventListener("blur",()=>setTimeout(()=>{box.classList.add("hidden");q.value=label()},150));
+ let busy=false;box.addEventListener("pointerdown",()=>{busy=true;setTimeout(()=>{busy=false},4000)});box.addEventListener("click",e=>{const d=e.target.closest("[data-id]");if(d){e.preventDefault();busy=false;pick(d.getAttribute("data-id"))}});
+ document.addEventListener("pointerdown",e=>{if(!wrap.contains(e.target)){busy=false;box.classList.add("hidden");if(document.activeElement!==q)q.value=label()}});
+ q.addEventListener("blur",()=>setTimeout(()=>{if(busy)return;box.classList.add("hidden");q.value=label()},150));
  setInterval(()=>{if(document.activeElement!==q){const v=label();if(q.value!==v)q.value=v}},400);
  q.value=label();
 })();
@@ -1523,30 +1523,7 @@ function clientNewDoc(id,type){
 (function(){
  try{const e=$("printCopies");if(e){e.value=localStorage.getItem("madaPrintCopies")==="2"?"2":"1";e.addEventListener("change",()=>{try{localStorage.setItem("madaPrintCopies",e.value)}catch(_){}})}}catch(_){}
  try{const q=$("saleQty");if(q)q.addEventListener("input",()=>{const p=products.find(x=>String(x.id)===$("saleProduct").value);if(!p)return;const cur=$("salePrice").value;if(!isAdmin()||cur===""||allowedPrices(p).includes(Number(cur)))$("salePrice").value=tierPrice(p,Math.max(1,Math.floor(Number(q.value))||1))})}catch(_){}
- try{
-  const sel=$("saleClient");if(!sel)return;
-  sel.style.display="none";
-  const btn=document.createElement("button");btn.type="button";btn.id="saleClientBtn";btn.className="btn2";
-  btn.style.cssText="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left";
-  sel.parentNode.insertBefore(btn,sel);
-  const upd=()=>{const o=sel.options[sel.selectedIndex];btn.innerHTML='<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👤 '+esc(o?o.textContent:"Client de passage")+'</span><span>▾</span>'};
-  window.updateClientBtn=upd;upd();
-  let last=sel.value+"|"+sel.options.length;setInterval(()=>{const k=sel.value+"|"+sel.options.length;if(k!==last){last=k;upd()}},400);
-  btn.addEventListener("click",()=>{
-   const old=document.getElementById("clientPick");if(old)old.remove();
-   const ov=document.createElement("div");ov.id="clientPick";
-   ov.style.cssText="position:fixed;inset:0;z-index:340;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center";
-   ov.innerHTML='<div style="background:#fff;color:#1d2923;width:100%;max-width:520px;height:80vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:14px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><strong style="flex:1;font-size:16px">Choisir un client</strong><button type="button" class="btn2 small" id="cpClose">Fermer</button></div><input id="cpSearch" placeholder="Rechercher un client..." autocomplete="off"><div id="cpList" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-top:10px"></div></div>';
-   document.body.appendChild(ov);
-   const list=ov.querySelector("#cpList");
-   const draw=()=>{const t=ov.querySelector("#cpSearch").value.trim().toLowerCase();const opts=[...sel.options].filter(o=>!t||o.value===""||o.textContent.toLowerCase().includes(t));list.innerHTML=opts.map(o=>'<div class="cpRow" data-v="'+esc(o.value)+'" style="padding:13px 10px;border-bottom:1px solid #e5ece7;'+(o.value===sel.value?"background:#eaf5ef;font-weight:700":"")+'">'+esc(o.textContent)+'</div>').join("")};
-   draw();
-   ov.querySelector("#cpSearch").addEventListener("input",draw);
-   list.addEventListener("click",e=>{const r=e.target.closest(".cpRow");if(!r)return;sel.value=r.dataset.v;sel.dispatchEvent(new Event("change"));upd();ov.remove()});
-   ov.querySelector("#cpClose").onclick=()=>ov.remove();
-   ov.addEventListener("click",e=>{if(e.target===ov)ov.remove()});
-  });
- }catch(err){console.error(err)}
+
 })();
 </script>
 
