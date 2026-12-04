@@ -744,7 +744,7 @@ function editSale(id){
   notify(doc?"Proforma modifié":"Facture modifiée")
  }
 }
-function deleteSale(id){if(!isAdmin()){notify("Suppression réservée à Admin");return}let s=sales.find(x=>String(x.id)===String(id));if(!s||!confirm("Supprimer définitivement cette facture ?"))return;if(!s.cancelled&&!isDoc(s)){for(let x of getItems(s)){let p=products.find(p=>String(p.id)===String(x.productId));if(p&&p.hasStock!==false)stockAdj(p,Number(x.qty||0))}}logEvent("Facture supprimée "+(s.invoiceNo||"")+" • "+(s.clientName||"")+" • "+money(saleTotal(s)),s.invoiceNo);sales=sales.filter(x=>String(x.id)!==String(id));write("madaSales",sales);write("madaProducts",products);if(invoiceCurrent&&String(invoiceCurrent.id)===String(id)){$("invoiceModal").classList.remove("show");invoiceCurrent=null}renderHistory();renderDashboard();renderProducts();notify("Facture supprimée")}
+function deleteSale(id){if(!isAdmin()){notify("Suppression réservée à Admin");return}let s=sales.find(x=>String(x.id)===String(id));if(s&&isLocked(saleDateKey(s))){notify("🔒 Période clôturée : suppression impossible");return}if(!s||!confirm("Mettre cette facture à la corbeille ? (conservée 30 jours)"))return;if(!s.cancelled&&!isDoc(s)){for(let x of getItems(s)){let p=products.find(p=>String(p.id)===String(x.productId));if(p&&p.hasStock!==false)stockAdj(p,Number(x.qty||0))}}logEvent("Facture supprimée "+(s.invoiceNo||"")+" • "+(s.clientName||"")+" • "+money(saleTotal(s)),s.invoiceNo);trashAdd({sale:clean(s),st:!s.cancelled&&!isDoc(s)});sales=sales.filter(x=>String(x.id)!==String(id));write("madaSales",sales);write("madaProducts",products);if(invoiceCurrent&&String(invoiceCurrent.id)===String(id)){$("invoiceModal").classList.remove("show");invoiceCurrent=null}renderHistory();renderDashboard();renderProducts();notify("Facture supprimée")}
 function askStatusPay(s,name,n){const tot=saleTotal(s);if(name==="Acompte payé"){n=Number(n);if(!Number.isFinite(n)||n<=0||n>=tot){notify("Montant d'acompte invalide (doit être inférieur au total)");return}}openPayModal({title:"Mode de paiement",info:esc(s.invoiceNo||"")+" • "+esc(name),askAmount:false,method:payMethodOf(s),cb:(a,mm)=>applyStatus(s,name,n,mm)})}
 function applyStatus(s,next,n,pm){let total=saleTotal(s),__op=Number(s.paid||0);if(next==="Acompte payé"){n=Number(n);if(!Number.isFinite(n)||n<=0||n>=total){notify("Montant d'acompte invalide (doit être inférieur au total)");return false}s.paid=n}else if(next==="Non payé")s.paid=0;else if(next==="Payé hors livraison"){let f=Number(s.deliveryFee||0);if(!(f>0)){notify("Cette facture n'a pas de frais de livraison");return false}s.paid=total-f}else s.paid=total;s.status=next;if(next==="Payé livré"&&s.delivered!==true){s.delivered=true;s.deliveredAt=new Date().toISOString();s.deliveredBy=currentUser.username;delete s.deliveredByName}else if(next==="Payé non livré"&&s.delivered===true){s.delivered=false;delete s.deliveredAt;delete s.deliveredBy;delete s.deliveredByName}if(Number(s.paid||0)>__op)s.paidAt=new Date().toISOString();try{if(pm&&Number(s.paid||0)>__op)s.payMethod=pm;syncPays(s,__op,pm);logEvent("Statut "+(s.invoiceNo||"")+" → "+next+" • "+(s.clientName||""),s.invoiceNo)}catch(_){}write("madaSales",sales);let p=document.getElementById("statusPicker");if(p)p.remove();renderHistory();renderDashboard();try{renderDeliveries()}catch(_){}notify("Statut mis à jour : "+next);return true}
 function editSaleStatus(id){if(!isAdmin())return;let s=sales.find(x=>String(x.id)===String(id));if(!s)return;let old=document.getElementById("statusPicker");if(old)old.remove();let cur=statusOf(s),o=document.createElement("div");o.id="statusPicker";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:grid;place-items:center;padding:16px";
@@ -754,7 +754,7 @@ function editSaleStatus(id){if(!isAdmin())return;let s=sales.find(x=>String(x.id
   b.onclick=()=>{if(name==="Acompte payé"){let box=document.getElementById("stAcompte");box.style.display="block";let inp=document.getElementById("stAmount");if(!inp.value&&s.paid>0&&s.paid<saleTotal(s))inp.value=s.paid;inp.focus()}else if(name==="Non payé")applyStatus(s,name);else askStatusPay(s,name)};document.getElementById("stOpts").appendChild(b)});
  document.getElementById("stOk").onclick=()=>askStatusPay(s,"Acompte payé",document.getElementById("stAmount").value);
  document.getElementById("stCancel").onclick=()=>o.remove();o.addEventListener("click",e=>{if(e.target===o)o.remove()})}
-function cancelSale(id){if(!isAdmin()){notify("Action réservée à Admin");return}let s=sales.find(x=>String(x.id)===String(id));if(!s||s.cancelled)return;if(!confirm("Annuler cette facture ? Le stock sera remis."))return;s.cancelled=true;logEvent("Facture annulée "+(s.invoiceNo||"")+" • "+(s.clientName||"")+" • "+money(saleTotal(s)),s.invoiceNo);for(let x of getItems(s)){let p=products.find(p=>String(p.id)===String(x.productId));if(p&&p.hasStock!==false)stockAdj(p,Number(x.qty||0))}write("madaSales",sales);write("madaProducts",products);renderHistory();renderDashboard();renderProducts();notify("Facture annulée")}
+function cancelSale(id){if(!isAdmin()){notify("Action réservée à Admin");return}let s=sales.find(x=>String(x.id)===String(id));if(!s||s.cancelled)return;if(isLocked(saleDateKey(s))){notify("🔒 Période clôturée : annulation impossible");return}if(!confirm("Annuler cette facture ? Le stock sera remis."))return;s.cancelled=true;logEvent("Facture annulée "+(s.invoiceNo||"")+" • "+(s.clientName||"")+" • "+money(saleTotal(s)),s.invoiceNo);for(let x of getItems(s)){let p=products.find(p=>String(p.id)===String(x.productId));if(p&&p.hasStock!==false)stockAdj(p,Number(x.qty||0))}write("madaSales",sales);write("madaProducts",products);renderHistory();renderDashboard();renderProducts();notify("Facture annulée")}
 function amountInWords(n){
  const units=["zéro","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"];
  function under100(x){if(x<20)return units[x];if(x<70){let t=Math.floor(x/10),u=x%10;let tens=["","","vingt","trente","quarante","cinquante","soixante"][t];return tens+(u===0?"":u===1?" et un":"-"+units[u])}if(x<80)return "soixante-"+under100(x-60);return "quatre-vingt"+(x===80?"":"-"+under100(x-80))}
@@ -873,7 +873,7 @@ $("convertInvoiceBtn").addEventListener("click",()=>{if(invoiceCurrent)convertDo
 function shareInvoice(kind){if(!invoiceCurrent)return;let s=invoiceCurrent,cl=clients.find(c=>String(c.id)===String(s.clientId)),mail=s.clientEmail||cl?.email||"",txt=`${docLabel(s)} ${s.invoiceNo} - ${settings.shopName||"MADA SHOP"}\nClient: ${s.clientName}\nTotal: ${money(saleTotal(s))}${isDoc(s)?"":"\nPayé: "+money(s.paid||0)+"\nStatut: "+statusOf(s)}${s.deliveryDate?"\n"+(s.delivery==="Livraison"?"Livraison prévue : ":"Récupération prévue : ")+fmtYmd(s.deliveryDate):""}\n\nVeuillez trouver votre ${docLabel(s).toLowerCase()}. Le PDF peut être joint après son enregistrement.`;let url=kind==="wa"?"https://wa.me/"+formatMgPhone(s.clientPhone||"").replace(/\D/g,"")+"?text="+encodeURIComponent(txt):"mailto:"+mail+"?subject="+encodeURIComponent(docLabel(s)+" "+s.invoiceNo)+"&body="+encodeURIComponent(txt);window.open(url,"_blank")}
 function loadSettingsForm(){try{const q=$("autoLockSel");if(q)q.value=String(settings.autoLockMin===undefined?0:settings.autoLockMin);renderBackupReminder()}catch(_){}$("shopName").value=settings.shopName||"MADA SHOP";$("shopPhone").value=settings.phone||"";if($("shopPhone2"))$("shopPhone2").value=settings.phone2||"";$("shopAddress").value=settings.address||"";$("shopEmail").value=settings.email||"";$("shopNif").value=settings.nif||"";$("shopStat").value=settings.stat||"";$("adminName").value=settings.adminName||"";$("adminPhone").value=settings.adminPhone||"";$("adminEmail").value=settings.adminEmail||""}
 function saveSettings(){settings={shopName:$("shopName").value.trim()||"MADA SHOP",phone:$("shopPhone").value.trim(),phone2:($("shopPhone2")?$("shopPhone2").value.trim():""),address:$("shopAddress").value.trim(),email:$("shopEmail").value.trim(),nif:$("shopNif").value.trim(),stat:$("shopStat").value.trim(),adminName:$("adminName").value.trim(),adminPhone:$("adminPhone").value.trim(),adminEmail:$("adminEmail").value.trim(),archiveFromMs:settings.archiveFromMs,archives:settings.archives,autoLockMin:settings.autoLockMin,livComm:settings.livComm};write("madaSettings",settings);$("headerShopName").textContent=settings.shopName;if(isAdmin()){currentUser=adminUser();$("userInfo").textContent=currentUser.name+" • ADMIN"}notify("Paramètres enregistrés")}
-function deleteExpense(id){if(!isAdmin())return;const ex=expenses.find(e=>String(e.id)===String(id)),hasIn=!!(ex&&expItems(ex).some(x=>x.stockIn));if(!confirm("Supprimer cette dépense ?"+(hasIn?"\nLe stock ajouté par cet achat sera retiré.":"")))return;if(hasIn){expItems(ex).forEach(x=>{if(!x.stockIn)return;const p=products.find(pr=>String(pr.id)===String(x.productId));if(p&&p.hasStock!==false){const d=-Math.min(Number(x.qty||0),Math.max(0,Number(p.stock||0)));if(d)stockAdj(p,d)}});write("madaProducts",products);renderProducts()}expenses=expenses.filter(e=>String(e.id)!==String(id));write("madaExpenses",expenses);renderExpenses();renderDashboard();notify("Dépense supprimée")}
+function deleteExpense(id){if(!isAdmin())return;const ex=expenses.find(e=>String(e.id)===String(id)),hasIn=!!(ex&&expItems(ex).some(x=>x.stockIn));if(ex&&isLocked(String(ex.date||""))){notify("🔒 Période clôturée : suppression impossible");return}if(!confirm("Supprimer cette dépense ?"+(hasIn?"\nLe stock ajouté par cet achat sera retiré.":"")))return;if(hasIn){expItems(ex).forEach(x=>{if(!x.stockIn)return;const p=products.find(pr=>String(pr.id)===String(x.productId));if(p&&p.hasStock!==false){const d=-Math.min(Number(x.qty||0),Math.max(0,Number(p.stock||0)));if(d)stockAdj(p,d)}});write("madaProducts",products);renderProducts()}if(ex)trashAdd({exp:clean(ex)});expenses=expenses.filter(e=>String(e.id)!==String(id));write("madaExpenses",expenses);renderExpenses();renderDashboard();notify("Dépense supprimée")}
 async function addVendor(){if(!isAdmin()){notify("Action réservée à Admin");return}let vtype=$("vType").value==="livreur"?"livreur":"vendor",name=$("vName").value.trim(),username=$("vUsername").value.trim().toLowerCase();if(!name||!username){notify("Saisissez le nom et l'identifiant");return}if(!/^[a-z0-9._-]{3,30}$/.test(username)||username==="admin"){notify("Identifiant invalide (3-30 caractères : minuscules, chiffres, . _ -)");return}if(vendors.some(v=>String(v.username||"").toLowerCase()===username)){notify("Identifiant déjà utilisé");return}const accessCode=String(Math.floor(100000+Math.random()*900000)),btn=$("addVendorBtn");btn.disabled=true;try{const uid=await provisionVendor(username,accessCode,false),nv={id:uid,name,phone:$("vPhone").value.trim(),email:$("vEmail").value.trim(),username,accessCode,active:true,type:vtype};await cloudDb.collection("users").doc(uid).set({name:nv.name,phone:nv.phone,email:nv.email,username,accessCode,active:true,type:vtype});lastNewVendor=nv;$("vName").value=$("vPhone").value=$("vEmail").value=$("vUsername").value="";$("generatedCode").textContent=accessCode;$("newVendorCode").classList.remove("hidden");notify("Compte "+(vtype==="livreur"?"livreur":"vendeur")+" créé. Envoi des accès…");autoSendVendor(nv)}catch(e){console.error(e);notify(e.code==="auth/email-already-in-use"?"Identifiant déjà utilisé":"Erreur de création du compte")}finally{btn.disabled=false}}
 function updatePbh(){const b=document.getElementById("presenceBar");document.documentElement.style.setProperty("--pbh",((b&&b.innerHTML.trim()&&b.offsetHeight)||0)+"px")}
 window.addEventListener("resize",updatePbh);
@@ -1305,10 +1305,22 @@ setTimeout(autoSnap,25000);setInterval(autoSnap,600000);
 function pilRestoreSnap(i){if(!isAdmin())return;let arr=[];try{arr=JSON.parse(localStorage.getItem("madaAutoSnaps")||"[]")}catch(_){}const a=arr[i];if(!a)return;applyBackup(JSON.parse(a.d))}
 
 /* --- page Pilotage --- */
+/* ===== CORBEILLE (30 jours) + CLÔTURE ===== */
+function isLocked(k){const l=settings&&settings.lockUntil;return !!l&&!!k&&String(k)<=l}
+function trashList(){settings.trash=(settings.trash||[]).filter(x=>Date.now()-x.at<30*864e5);return settings.trash}
+function trashAdd(o){try{const sale=o.sale||o.exp;Object.keys(sale).forEach(k=>{if(typeof sale[k]==="string"&&sale[k].length>20000)delete sale[k]});o.id=String(Date.now())+Math.random().toString(36).slice(2,5);o.at=Date.now();o.by=(currentUser&&currentUser.name)||"";const l=trashList();l.push(o);while(l.length>40||(l.length>1&&JSON.stringify(settings).length>800000))l.shift();write("madaSettings",settings)}catch(e){console.error(e)}}
+function pilTrash(){const l=trashList().slice().reverse();return '<div class="muted" style="margin-bottom:8px">Les éléments supprimés sont gardés 30 jours.</div>'+(l.map(x=>{const s=x.sale,e=x.exp,t=s?esc(s.invoiceNo||"Facture")+" • "+esc(s.clientName||"")+" • "+money(saleTotal(s)):esc(e.type||"Dépense")+" • "+esc(e.ref||e.name||"")+" • "+money(e.amount);return '<div class="item"><div class="itemhead"><strong>'+t+'</strong></div><div class="muted">Supprimé le '+new Date(x.at).toLocaleDateString("fr-FR")+(x.by?" par "+esc(x.by):"")+'</div><div class="actions"><button class="small" onclick="trashRestore(\''+x.id+'\')">↩ Restaurer</button><button class="btnred small" onclick="trashPurge(\''+x.id+'\')">Supprimer définitivement</button></div></div>'}).join("")||'<p class="muted">Corbeille vide.</p>')}
+function trashPurge(id){if(!isAdmin()||!confirm("Supprimer définitivement ?"))return;settings.trash=trashList().filter(x=>x.id!==id);write("madaSettings",settings);renderPilotage()}
+function trashRestore(id){if(!isAdmin())return;const l=trashList(),i=l.findIndex(x=>x.id===id);if(i<0)return;const x=l[i],pf=pid=>products.find(p=>String(p.id)===String(pid));
+ if(x.sale){const s=x.sale;if(!sales.some(a=>String(a.id)===String(s.id))){const its=getItems(s);if(x.st){for(const it of its){const p=pf(it.productId);if(p&&p.hasStock!==false&&Number(p.stock||0)<Number(it.qty||0)){notify("Stock insuffisant pour "+p.name+" : restauration impossible");return}}its.forEach(it=>{const p=pf(it.productId);if(p&&p.hasStock!==false)stockAdj(p,-Number(it.qty||0))})}sales.push(s);sales.sort((a,b)=>(Number(a.id)||0)-(Number(b.id)||0));write("madaSales",sales);write("madaProducts",products)}}
+ else if(x.exp){const e=x.exp;if(!expenses.some(a=>String(a.id)===String(e.id))){expItems(e).forEach(it=>{if(!it.stockIn)return;const p=pf(it.productId);if(p&&p.hasStock!==false)stockAdj(p,Number(it.qty||0))});expenses.push(e);write("madaExpenses",expenses);write("madaProducts",products)}}
+ l.splice(i,1);write("madaSettings",settings);try{logEvent("Restauré depuis la corbeille : "+((x.sale&&x.sale.invoiceNo)||(x.exp&&x.exp.ref)||""))}catch(_){}refreshAll();renderPilotage();notify("Restauré")}
+function pilLock(){const l=settings.lockUntil||"";return '<div class="item"><div class="muted">Après la clôture, les ventes et dépenses jusqu\'à cette date ne peuvent plus être supprimées ni annulées.</div><label>Clôturé jusqu\'au</label><input id="lockDate" type="date" value="'+esc(l)+'"><button type="button" style="width:100%;margin-top:10px" onclick="saveLock()">🔒 Enregistrer la clôture</button>'+(l?'<button type="button" class="btn2" style="width:100%;margin-top:8px" onclick="saveLock(true)">Rouvrir (enlever la clôture)</button>':"")+'</div>'}
+function saveLock(clear){if(!isAdmin())return;const v=clear?"":($("lockDate").value||"");if(!clear&&!v){notify("Choisissez une date");return}if(!confirm(clear?"Enlever la clôture ?":"Clôturer jusqu'au "+v+" ?"))return;settings.lockUntil=v;write("madaSettings",settings);try{logEvent("Clôture : "+(v||"aucune"))}catch(_){}renderPilotage();notify(v?"Période clôturée":"Clôture retirée")}
 var pilTab="stock",pilStatP="30",pilLivP="month";
-const PIL_TABS=[["stock","📦 Stock"],["caisse","💵 Caisse"],["stats","📈 Stats"],["liv","🚚 Livreurs"],["journal","📝 Journal"],["save","💾 Sauvegarde"]];
+const PIL_TABS=[["stock","📦 Stock"],["caisse","💵 Caisse"],["stats","📈 Stats"],["liv","🚚 Livreurs"],["journal","📝 Journal"],["trash","🗑 Corbeille"],["lock","🔒 Clôture"],["save","💾 Sauvegarde"]];
 function pilGo(t){pilTab=t;showPage("pilotage")}
-function renderPilotage(){if(!isAdmin())return;$("pilTabs").innerHTML=PIL_TABS.map(([k,l])=>'<button type="button" class="small '+(k===pilTab?"":"btn2")+'" onclick="pilTab=\''+k+'\';renderPilotage()">'+l+'</button>').join("");const b=$("pilBody");try{b.innerHTML=({stock:pilStock,caisse:pilCaisse,stats:pilStats,liv:pilLiv,journal:pilJournal,save:pilSave})[pilTab]();if(pilTab==="caisse")pilCashRender()}catch(e){console.error(e);b.innerHTML='<p class="muted">Erreur d\'affichage.</p>'}}
+function renderPilotage(){if(!isAdmin())return;$("pilTabs").innerHTML=PIL_TABS.map(([k,l])=>'<button type="button" class="small '+(k===pilTab?"":"btn2")+'" onclick="pilTab=\''+k+'\';renderPilotage()">'+l+'</button>').join("");const b=$("pilBody");try{b.innerHTML=({stock:pilStock,caisse:pilCaisse,stats:pilStats,liv:pilLiv,journal:pilJournal,trash:pilTrash,lock:pilLock,save:pilSave})[pilTab]();if(pilTab==="caisse")pilCashRender()}catch(e){console.error(e);b.innerHTML='<p class="muted">Erreur d\'affichage.</p>'}}
 function pilStock(){const l=products.filter(p=>stockState(p)).sort((a,b)=>(stockState(a)==="out"?0:1)-(stockState(b)==="out"?0:1)||String(a.name).localeCompare(String(b.name)));const out=l.filter(p=>stockState(p)==="out").length,withStock=products.filter(p=>p.hasStock!==false).length,noMin=products.filter(p=>p.hasStock!==false&&!(Number(p.min)>0)).length;return '<div class="muted" style="margin-bottom:8px">'+withStock+' produit(s) suivi(s) • <b style="color:#c73535">'+out+' rupture</b> • <b style="color:#b26a00">'+(l.length-out)+' stock bas</b>'+(noMin?' • '+noMin+' sans seuil (Produits → Modifier)':'')+'</div>'+(l.length?l.map(p=>{const mn=Number(p.min||0),st=Number(p.stock||0),sug=mn>0?Math.max(mn*2-st,1):null;return '<div class="item"><div class="itemhead"><strong>'+esc(p.name)+'</strong><strong style="color:'+(stockState(p)==="out"?"#c73535":"#b26a00")+'">'+st+'</strong></div><div class="muted">'+(mn>0?'Seuil : '+mn+' • ':'')+(sug?'À commander (suggestion) : <b>'+sug+'</b>':'Pas de seuil défini')+'</div></div>'}).join("")+'<button type="button" style="width:100%;margin-top:10px" onclick="pilShareStock()">📲 Partager la liste à commander</button>':'<p class="muted">✅ Aucun produit en rupture ni en stock bas.</p>')}
 function pilShareStock(){const l=products.filter(p=>stockState(p)),t="📦 À réapprovisionner — "+(settings.shopName||"MADA SHOP")+"\n\n"+l.map(p=>"• "+p.name+" : reste "+Number(p.stock||0)+(Number(p.min)>0?" (seuil "+p.min+", suggestion "+Math.max(p.min*2-p.stock,1)+")":"")).join("\n");if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}
 function cashDay(D){const by={};sales.forEach(s=>{if(!realSale(s))return;const paid=Number(s.paid||0);if(paid<=0)return;const f=Math.min(1,cashIn(s)/paid);payEntries(s).forEach(e=>{if(localDateKey(new Date(e.t))!==D)return;const m=normM(e.m);by[m]=(by[m]||0)+Number(e.a||0)*f})});const rf={};avoirDocs().filter(x=>(x.day||localDateKey(new Date(x.date)))===D&&Number(x.refund||0)>0).forEach(x=>{const m=normM(x.method);rf[m]=(rf[m]||0)+Number(x.refund)});const exp=expenses.filter(e=>String(e.date||"")===D).reduce((a,e)=>a+Number(e.amount||0),0);return{by,rf,exp}}
@@ -1644,5 +1656,322 @@ function clientNewDoc(id,type){
 })();
 </script>
 
+<script>
+/* Langue : Français / Malagasy — traduction à l'affichage (FR = texte d'origine). Factures/documents imprimés : toujours en français. */
+(function(){
+const RAW=`Accueil=Fandraisana
+Produits=Entana
+Produit=Entana
+Clients=Mpanjifa
+Client de passage=Mpanjifa mandalo
+Client=Mpanjifa
+Factures=Faktiora
+Facture=Faktiora
+Proformas=Proforma
+Livraisons=Fanaterana
+Livraison=Fanaterana
+Rapport hebdomadaire=Tatitra isan-kerinandro
+Rapport mensuel=Tatitra isam-bolana
+Rapport annuel=Tatitra isan-taona
+Rapport=Tatitra
+Pilotage=Fitantanana
+Paramètres de la boutique=Fanamboarana ny trano-varotra
+Paramètres=Fanamboarana
+Achats / Dépenses=Fividianana / Fandaniana
+Achats=Fividianana
+Achat=Fividianana
+Autre dépense=Fandaniana hafa
+Dépenses=Fandaniana
+Déconnexion=Hiala
+Fermer=Akatony
+Ouvrir=Sokafy
+Annuler=Foano
+Annulées=Foana
+Annulée=Foana
+Supprimer=Fafao
+Modifier le mot de passe=Hanova ny teny miafina
+Modifier=Ovay
+Enregistrer en PDF=Tehirizo ho PDF
+Enregistrer le client=Tehirizo ny mpanjifa
+Enregistrer le produit=Tehirizo ny entana
+Enregistrer la livraison=Tehirizo ny fanaterana
+Enregistrer l'achat=Tehirizo ny fividianana
+Enregistrer un achat / une dépense=Hanoratra fividianana / fandaniana
+Enregistrer=Tehirizo
+Imprimer=Avoahy
+Partager PDF=Zarao PDF
+Copier le code=Adikao ny kaody
+Chargement…=Mamaky…
+Bienvenue=Tonga soa
+SE CONNECTER=HIDITRA
+Connectez-vous pour accéder à votre espace de gestion de vente=Midira mba hidirana amin'ny toeram-pitantanana ny varotra
+Connexion sécurisée • identifiant Admin : admin=Fidirana voaaro • anarana fidirana Admin : admin
+Gestion de vente=Fitantanana varotra
+Identifiant du vendeur=Anarana fidirana ny mpivarotra
+Identifiant=Anarana fidirana
+Ancien mot de passe=Teny miafina taloha
+Nouveau mot de passe=Teny miafina vaovao
+Mot de passe Admin=Teny miafina Admin
+Mot de passe=Teny miafina
+Type de compte=Karazana kaonty
+Type de rapport=Karazana tatitra
+Nom complet=Anarana feno
+Nom du client=Anaran'ny mpanjifa
+Nom du produit=Anaran'ny entana
+Nom de la boutique=Anaran'ny trano-varotra
+Nom=Anarana
+Date de livraison=Daty fanaterana
+Date de récupération (facultatif)=Daty fakana (tsy voatery)
+Date du rappel=Daty fampahatsiahivana
+Date=Daty
+Type=Karazana
+Prix de vente (Ar)=Vidin'ny varotra (Ar)
+Prix d'achat (Ar) — facultatif=Vidin'ny fividianana (Ar) — tsy voatery
+Prix unitaire (Ar)=Vidiny isaky ny iray (Ar)
+Prix unitaire=Vidiny isaky ny iray
+Prix de gros 1 (facultatif)=Vidin'ny varotra be 1 (tsy voatery)
+Prix de gros 2 (facultatif)=Vidin'ny varotra be 2 (tsy voatery)
+Prix des articles=Vidin'ny entana
+Prix=Vidiny
+Option=Safidy
+Frais de livraison (Ar) — 0 si gratuit=Sarany fanaterana (Ar) — 0 raha maimaim-poana
+Saisir les frais de livraison=Ampidiro ny sarany fanaterana
+Frais (transport, douane, ...)=Sarany (fitaterana, hetra...)
+Frais=Sarany
+Banque=Banky
+Chèque=Sekety
+Espèces=Vola tanana
+À la livraison / récupération=Rehefa atolotra / alaina
+À la livraison=Rehefa atolotra
+Payé livré=Voaloa sy natolotra
+Payé hors livraison=Voaloa afa-tsy ny fanaterana
+Non payé=Tsy voaloa
+Acompte payé=Avance voaloa
+Payé=Voaloa
+Avance reçue (acompte)=Avance voaray
+Avance reçue=Avance voaray
+Reste à payer=Sisa aloa
+Total à payer=Totaliny aloa
+Sous-total=Sazy
+TOTAL VENTES=TOTALINY VAROTRA
+TOTAL VENTE=TOTALINY VAROTRA
+TOTAL DÉPENSES=TOTALINY FANDANIANA
+Total=Totaliny
+Caisse=Kaisy
+Montant reçu (Ar)=Vola voaray (Ar)
+MONTANT ENCAISSÉ=VOLA VOARAY
+NOMBRE DE VENTES=ISAN'NY VAROTRA
+VENTES AUJOURD'HUI=VAROTRA ANIO
+Dernières ventes=Varotra farany
+Commandes=Baiko
+COMMANDES=BAIKO
+Commande=Baiko
+Ventes / dépenses=Varotra / fandaniana
+Graphique ventes / dépenses=Sary varotra / fandaniana
+Ventes=Varotra
+Vente=Varotra
+vente(s)=varotra
+commande(s)=baiko
+article(s)=entana
+produit(s)=entana
+Téléphone de l'admin=Laharana finday ny admin
+Téléphone du vendeur=Laharana finday ny mpivarotra
+Téléphone=Laharana finday
+Adresse / lieu de livraison=Adiresy / toerana fanaterana
+Adresse=Adiresy
+E-mail de l'admin=Mailaky ny admin
+E-mail de la société=Mailaky ny orinasa
+E-mail du vendeur=Mailaky ny mpivarotra
+E-mail=Mailaka
+Catégorie=Sokajy
+Quantité en stock=Habetsahan'ny stock
+Quantité=Habetsaka
+Articles de la commande=Entana ao amin'ny baiko
+Articles=Entana
+Article=Entana
+Remise (facultatif)=Fihenam-bidy (tsy voatery)
+Remise=Fihenam-bidy
+Mode de paiement=Fomba fandoavam-bola
+Mode de règlement=Fomba fandoavam-bola
+Mode de réception=Fomba fandraisana
+Statut de paiement=Toetry ny fandoavam-bola
+Paiement du reste=Fandoavana ny sisa
+Paiement=Fandoavam-bola
+Conditions de paiement=Fepetra fandoavam-bola
+Conditions de règlement=Fepetra fandoavam-bola
+Validité de proforma=Fe-potoana mihatra ny proforma
+Délai d'exécution=Fe-potoana hanaovana
+Modèle de document=Endrika taratasy
+Mentions du document=Fanamarihana ao amin'ny taratasy
+Simple (standard)=Tsotra (mahazatra)
+Avec NIF / STAT (société)=Miaraka amin'ny NIF / STAT (orinasa)
+Sécurité=Fiarovana
+Sauvegarde=Fiarovana ny angona
+Gestion du stock=Fitantanana ny stock
+Avec stock=Misy stock
+Sans stock=Tsy misy stock
+Seuil d'alerte stock=Fetra fampitandremana ny stock
+Alerte quand le stock descend à…=Fampitandremana rehefa midina ny stock ho…
+Pour calculer la marge=Hamantarana ny tombony
+Stock bas=Stock ambany
+Rupture=Lany
+Facultatif=Tsy voatery
+(facultatif)=(tsy voatery)
+Livreur=Mpanatitra
+Vendeur=Mpivarotra
+Fournisseur (facultatif)=Mpamatsy (tsy voatery)
+Fournisseur=Mpamatsy
+Note (facultatif)=Fanamarihana (tsy voatery)
+Note=Fanamarihana
+Jamais=Tsy mihitsy
+heures=ora
+heure=ora
+minutes=minitra
+jours=andro
+semaine=herinandro
+À faire=Atao
+Livrées / récupérées=Natolotra / voaray
+Livré=Natolotra
+À livrer=Hatolotra
+Récupération=Fakana
+Lieu de livraison=Toerana fanaterana
+Aujourd'hui et demain=Anio sy rahampitso
+Aujourd'hui=Anio
+Toutes les à venir=Ny rehetra ho avy
+À une date=Amin'ny daty iray
+Liste à préparer=Lisitra hoomanina
+Détail par jour=Antsipirihany isan'andro
+Détail par mois=Antsipirihany isam-bolana
+Détail des dépenses=Antsipirihan'ny fandaniana
+Détails de commande=Antsipirihan'ny baiko
+Hebdomadaire=Isan-kerinandro
+Mensuel=Isam-bolana
+Annuel=Isan-taona
+par jour=isan'andro
+par mois=isam-bolana
+Choisir une date dans la semaine=Fidio ny daty ao anatin'ny herinandro
+Choisir une date dans le mois=Fidio ny daty ao anatin'ny volana
+Choisir une date dans l'année=Fidio ny daty ao anatin'ny taona
+Créances (non payé)=Trosa tsy voaloa
+Créances=Trosa tsy voaloa
+Dette=Trosa
+Reste=Sisa
+Nouvelle facture=Faktiora vaovao
+Nouveau client=Mpanjifa vaovao
+Nouveau produit=Entana vaovao
+Nouveau proforma=Proforma vaovao
+Nouvelle livraison=Fanaterana vaovao
+Nouvel achat / dépense=Fividianana / Fandaniana vaovao
+Nouveau vendeur / livreur=Mpivarotra / Mpanatitra vaovao
+Ajouter un client=Hanampy mpanjifa
+Ajouter un produit=Hanampy entana
+Ajouter un article=Hanampy entana
+Ajouter l'article=Ampio ny entana
+Ajouter un frais=Hanampy sarany
+Liste des clients=Lisitry ny mpanjifa
+Liste des produits=Lisitry ny entana
+Liste des vendeurs=Lisitry ny mpivarotra
+Rechercher un client...=Karohy mpanjifa...
+Rechercher un produit...=Karohy entana...
+Rechercher facture, client ou produit...=Karohy faktiora, mpanjifa na entana...
+Rechercher proforma, client ou produit...=Karohy proforma, mpanjifa na entana...
+Choisir un produit=Fidio ny entana
+Aucun article ajouté.=Mbola tsy misy entana nampiana.
+VALIDER LA COMMANDE=HAMARINO NY BAIKO
+Convertir en facture=Ovay ho faktiora
+Saisie manuelle=Fampidirana an-tanana
+Signature client=Sonian'ny mpanjifa
+Signature vendeur=Sonian'ny mpivarotra
+Nom de l'admin=Anaran'ny admin
+Profil Admin (affiché sur les factures)=Mombamomba an'ny Admin (miseho amin'ny faktiora)
+NIF de la boutique=NIF ny trano-varotra
+STAT de la boutique=STAT ny trano-varotra
+Créer un compte vendeur / livreur=Hamorona kaonty mpivarotra / mpanatitra
+Créer le compte et générer le code=Hamorona ny kaonty sy kaody
+Code vendeur à communiquer :=Kaody omena ny mpivarotra :
+Archiver les chiffres=Tahirizo ny isa
+Archiver=Tahirizo
+Voir les archives=Hijery ny tahiry
+Voir les factures archivées=Hijery ny faktiora voatahiry
+Voir=Jereo
+Exporter tout en Excel=Alaivo ao amin'ny Excel daholo
+Importer une sauvegarde=Hampiditra tahiry fiarovana
+Récupérer les anciennes données=Haka ny angona taloha
+Importer les clients des livraisons=Hampiditra ny mpanjifa avy amin'ny fanaterana
+Mode sombre / clair=Maizina / mazava
+Fermer la session après inactivité (tous les comptes)=Hanidy ny session rehefa tsy miasa (kaonty rehetra)
+Rappel de reconfirmation=Fampahatsiahivana fanamarinana indray
+Historique des achats / dépenses=Tantaran'ny fividianana / fandaniana
+Lier à un produit du stock (facultatif)=Mampifandray amin'ny entana ao amin'ny stock (tsy voatery)
+Ex. nom du fournisseur=Ohatra: anaran'ny mpamatsy
+Ex. référence, remarque...=Ohatra: laharana, fanamarihana...
+Production (commande personnalisée)=Famokarana (baiko manokana)
+En production=Eo am-pamokarana
+En impression=Eo am-pirinty
+Prêt=Vonona
+Photos (plusieurs possibles : 4 ou plus, max 8)=Sary (maromaro: 4 na mihoatra, 8 no tafahoatra)
+Client enregistré=Voatahiry ny mpanjifa
+Client modifié=Voaova ny mpanjifa
+Client supprimé=Voafafa ny mpanjifa
+Produit enregistré=Voatahiry ny entana
+Commande enregistrée=Voatahiry ny baiko
+Achat enregistré=Voatahiry ny fividianana
+stock mis à jour=stock voavao
+Facture supprimée=Voafafa ny faktiora
+Facture annulée=Foana ny faktiora
+Retour enregistré=Voatahiry ny famerenana
+Article ajouté=Voampy ny entana
+Stock insuffisant pour=Tsy ampy ny stock ho an'ny
+Stock insuffisant=Tsy ampy ny stock
+Action réservée à Admin=Admin ihany no afaka manao izany
+Connectez-vous d'abord=Midira aloha
+Données invalides=Tsy mety ny angona
+Mot de passe modifié=Voaova ny teny miafina
+Code copié=Voadika ny kaody
+Chiffres archivés=Voatahiry ny isa
+Connexion lente : enregistrement en attente…=Miadana ny connexion : miandry ny fitehirizana…
+Enregistrement synchronisé=Voatahiry tanteraka
+Aucun produit.=Tsy misy entana.
+Aucun client.=Tsy misy mpanjifa.
+Aucune commande.=Tsy misy baiko.
+Aucune dépense enregistrée.=Mbola tsy misy fandaniana voatahiry.
+Supprimer cette dépense ?=Hofafana ity fandaniana ity ?
+Mettre cette facture à la corbeille ? (conservée 30 jours)=Alefa any amin'ny fanariana ity faktiora ity ? (tehirizina 30 andro)
+Annuler cette facture ? Le stock sera remis.=Foanana ity faktiora ity ? Averina ny stock.
+Ajoutez au moins un article avec son prix, et la date=Ampio farafahakeliny entana iray miaraka amin'ny vidiny sy ny daty
+Vérifiez le nombre et le prix unitaire=Hamarino ny habetsaka sy ny vidiny
+Corbeille vide.=Foana ny fanariana.
+Corbeille=Fanariana
+Restaurer=Avereno
+Restauré=Voaverina
+Supprimer définitivement=Fafao tanteraka
+Les éléments supprimés sont gardés 30 jours.=Tehirizina 30 andro ny voafafa.
+Supprimé le=Voafafa tamin'ny
+Clôture=Fanakatonana
+Enregistrer la clôture=Tehirizo ny fanakatonana
+Clôturé jusqu'au=Voakatona hatramin'ny
+Rouvrir (enlever la clôture)=Sokafy indray (esory ny fanakatonana)
+Période clôturée : suppression impossible=Voakatona ny vanim-potoana : tsy azo fafana
+Période clôturée : annulation impossible=Voakatona ny vanim-potoana : tsy azo foanana
+Période clôturée=Voakatona ny vanim-potoana`;
+const M=new Map();RAW.split("\n").forEach(l=>{const i=l.indexOf("=");if(i>0)M.set(l.slice(0,i).trim().toLowerCase(),l.slice(i+1).trim())});
+const ks=[...M.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
+let RE;try{RE=new RegExp("(?<![A-Za-zÀ-ÿ])("+ks+")(?![A-Za-zÀ-ÿ])","gi")}catch(_){RE=new RegExp("("+ks+")","gi")}
+const tr=t=>{t=String(t);if(!/[A-Za-zÀ-ÿ]{2}/.test(t))return t;return t.replace(/’/g,"'").replace(RE,m=>{const r=M.get(m.toLowerCase());if(r===undefined)return m;return(m.length>2&&m===m.toUpperCase()&&m!==m.toLowerCase())?r.toUpperCase():r})};
+window.__trMG=tr;
+let lang="fr";try{lang=localStorage.getItem("madaLang")==="mg"?"mg":"fr"}catch(_){}
+const ATT=["placeholder","title","aria-label"],T=new WeakMap();
+const skip=n=>{const e=n.nodeType===1?n:n.parentElement;return !e||!!e.closest("script,style,textarea,#invoiceModal,.pinv,#purModal,[data-nolang]")};
+function doText(n){const i=T.get(n);if(lang!=="mg"){if(i&&n.data===i.t)n.data=i.o;T.delete(n);return}if(i&&n.data===i.t)return;const t=tr(n.data);T.set(n,{o:n.data,t});if(t!==n.data)n.data=t}
+function doAttr(e){const k=e._ln||(e._ln={});for(const a of ATT){if(!e.hasAttribute(a))continue;const v=e.getAttribute(a),i=k[a];if(lang!=="mg"){if(i&&v===i.t)e.setAttribute(a,i.o);delete k[a];continue}if(i&&v===i.t)continue;const t=tr(v);k[a]={o:v,t};if(t!==v)e.setAttribute(a,t)}}
+function walk(r){if(r.nodeType===3){if(!skip(r))doText(r);return}if(r.nodeType!==1||skip(r))return;doAttr(r);const w=document.createTreeWalker(r,5);let n;while((n=w.nextNode())){if(skip(n))continue;n.nodeType===3?doText(n):doAttr(n)}}
+function upd(){document.querySelectorAll(".langBtn").forEach(b=>{b.textContent="🌐 "+(lang==="mg"?"FR":"MG");b.title=lang==="mg"?"Hiova ho Frantsay":"Passer en malagasy"})}
+function setLang(l){lang=l;try{localStorage.setItem("madaLang",l)}catch(_){}document.documentElement.lang=l==="mg"?"mg":"fr";walk(document.body);upd()}
+document.querySelectorAll(".themeBtn").forEach(b=>{const x=document.createElement("button");x.type="button";x.className=b.className.replace("themeBtn","langBtn");x.setAttribute("data-nolang","");x.addEventListener("click",()=>setLang(lang==="mg"?"fr":"mg"));b.after(x)});
+["confirm","alert","prompt"].forEach(k=>{const f=window[k];window[k]=function(m,...r){return f.call(window,lang==="mg"?tr(m):m,...r)}});
+new MutationObserver(ms=>{if(lang!=="mg")return;ms.forEach(m=>{if(m.type==="childList")m.addedNodes.forEach(walk);else if(m.type==="characterData")walk(m.target);else doAttr(m.target)})}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATT});
+upd();if(lang==="mg"){document.documentElement.lang="mg";walk(document.body)}
+})();
+</script>
 </body>
 </html>
