@@ -1552,9 +1552,9 @@ function clientNewDoc(id,type){
  function pick(id){sel.value=id;sel.dispatchEvent(new Event("change",{bubbles:true}));q.value=label();box.classList.add("hidden");q.blur()}
  q.addEventListener("focus",()=>{q.select();show()});
  q.addEventListener("input",show);
- box.addEventListener("pointerdown",e=>{const d=e.target.closest("[data-id]");if(d){e.preventDefault();pick(d.getAttribute("data-id"))}});
+ let keep=false,kt=null;box.style.touchAction="pan-y";box.style.overscrollBehavior="contain";box.style.webkitOverflowScrolling="touch";box.addEventListener("pointerdown",()=>{keep=true;clearTimeout(kt);kt=setTimeout(()=>{keep=false},900)});box.addEventListener("click",e=>{const d=e.target.closest("[data-id]");if(d){e.preventDefault();pick(d.getAttribute("data-id"))}});
  document.addEventListener("pointerdown",e=>{if(!wrap.contains(e.target)){box.classList.add("hidden");if(document.activeElement!==q)q.value=label()}});
- q.addEventListener("blur",()=>setTimeout(()=>{box.classList.add("hidden");q.value=label()},150));
+ q.addEventListener("blur",()=>setTimeout(()=>{if(keep)return;box.classList.add("hidden");q.value=label()},150));
  setInterval(()=>{if(document.activeElement!==q){const v=label();if(q.value!==v)q.value=v}},400);
  q.value=label();
 })();
