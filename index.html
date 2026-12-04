@@ -54,7 +54,7 @@ header .logout{margin-left:auto;padding:9px 11px;background:#edf3ef;color:#36534
 #loginScreen{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(145deg,#e7f4ec,#f6f8f6)}
 .login-card{width:min(100%,390px);text-align:center;padding:25px}
 .login-card img{width:90px;height:90px;object-fit:contain}.login-card h1{font-size:23px;color:var(--green);margin:10px 0 5px}
-#toast{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#202923;color:#fff;padding:12px 16px;border-radius:10px;z-index:200;font-size:13px;max-width:92%;text-align:center;box-shadow:0 5px 20px #0003}
+#toast{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#202923;color:#fff;padding:12px 16px;border-radius:10px;z-index:99999;font-size:13px;max-width:92%;text-align:center;box-shadow:0 5px 20px #0003}
 .modal{display:none;position:fixed;inset:0;background:#0008;z-index:100;overflow:auto;padding:12px}.modal.show{display:block}
 .modal-box{max-width:760px;margin:0 auto;background:white;border-radius:14px;padding:15px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -731,7 +731,8 @@ function editSale(id){
  ov.querySelector("#esAdd").onclick=()=>{rows.insertAdjacentHTML("beforeend",rowH({qty:1,price:0}));calc()};
  ov.querySelector("#esCancel").onclick=()=>ov.remove();
  calc();
- ov.querySelector("#esSave").onclick=()=>{
+ ov.querySelector("#esSave").onclick=()=>{try{esSaveGo()}catch(err){console.error(err);notify("⚠ Erreur : "+(err&&err.message||err))}};
+ const esSaveGo=()=>{
   const items=read();
   if(!items.length||items.some(x=>!x.productName||!(x.qty>0)||!(x.price>=0))){notify("Vérifiez les articles (nom, quantité, prix)");return}
   const deliveryFee=Math.max(0,Number(V("#esFee"))||0),paid=doc?0:Math.max(0,Number(V("#esPaid"))||0),discIn=Math.max(0,Number(V("#esDisc"))||0);
