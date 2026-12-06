@@ -333,6 +333,11 @@ html.dark body.print-invoice,html.dark body.print-report{background:#fff}
  html body.sub-admin header .logout,html body.sub-admin .bellBtn,html body.sub-admin .themeBtn{padding:7px 8px!important;font-size:11px!important}
 }
 @media screen and (max-width:700px) and (max-height:640px){html body.sub-admin .nav button{min-height:44px!important}html body.sub-admin .nav button span{font-size:15px!important}}
+/* ===== Mode sombre : formulaires lisibles ===== */
+html.dark #deliveryForm{background:#1d3328!important;color:var(--ink)!important}
+html.dark #app .dlLine{background:#17211b!important;border-color:#2d3d33!important;color:var(--ink)}
+html.dark #app [style*="background:#f3f8f5"],html.dark #app [style*="background:#f7f8f7"],html.dark #app [style*="background:#fafbfa"],html.dark #app [style*="background:#eef4ef"],html.dark #app [style*="background:#f2f8f4"],html.dark #app [style*="background:#f6faf7"],html.dark #app [style*="background:#f9fcfa"],html.dark #app [style*="background:#f3f5f3"]{background:#1d3328!important;color:var(--ink)!important}
+html.dark #app .dlLine strong.dt{color:#8fd9b6!important}
 </style>
 </head>
 <body class="booting">
@@ -1145,14 +1150,15 @@ const TXT=/^(text|search|number|tel|email|password|url)$/i;
 let cont=null,hid=[],baseH=Math.max(innerHeight,(window.visualViewport&&visualViewport.height)||0),kbSeen=false;
 const isTxt=e=>!!(e&&e.closest&&e.closest(".page")&&((e.tagName==="INPUT"&&TXT.test(e.type||"text"))||e.tagName==="TEXTAREA"));
 const hide=n=>{if(n.nodeType===1&&!n.matches("script,style")&&!n.classList.contains("kb-hide")){n.classList.add("kb-hide");hid.push(n)}};
-function kbh(){const v=window.visualViewport;document.documentElement.style.setProperty("--kbh",(v?Math.max(0,Math.round(innerHeight-v.height-v.offsetTop)):0)+"px")}
+function kbh(){const v=window.visualViewport;let h=v?Math.max(0,Math.round(innerHeight-v.height-v.offsetTop)):0;try{const vk=navigator.virtualKeyboard;if(vk&&vk.boundingRect)h=Math.max(h,Math.round(vk.boundingRect.height))}catch(_){}if(!h&&document.body.classList.contains("kb-on"))h=Math.round(innerHeight*.45);document.documentElement.style.setProperty("--kbh",h+"px");return h}
 if(window.visualViewport)visualViewport.addEventListener("resize",kbh);
+try{if(navigator.virtualKeyboard){navigator.virtualKeyboard.overlaysContent=true;navigator.virtualKeyboard.addEventListener("geometrychange",()=>{kbh();if(cont)setTimeout(top,60)})}}catch(_){}
 function exit(){hid.forEach(n=>n.classList.remove("kb-hide"));hid=[];cont=null;kbSeen=false;document.body.classList.remove("kb-on")}
-function top(){if(!cont)return;const h=document.querySelector("header");let m=8;if(h){const p=getComputedStyle(h).position;if(p==="sticky"||p==="fixed")m+=h.offsetHeight}const v=window.visualViewport,vt=v?v.offsetTop:0,vh=v?v.height:innerHeight,a=document.activeElement;if(a&&a!==cont&&cont.contains(a)&&isTxt(a)&&cont.offsetHeight>vh*.8){const r=a.getBoundingClientRect();if(r.top<vt+m+10||r.bottom>vt+vh-16)window.scrollBy(0,r.top-(vt+m+70));return}cont.style.scrollMarginTop=m+"px";cont.scrollIntoView({block:"start"})}
+function top(){if(!cont)return;const h=document.querySelector("header");let m=8;if(h){const p=getComputedStyle(h).position;if(p==="sticky"||p==="fixed")m+=h.offsetHeight}const v=window.visualViewport,vt=v?v.offsetTop:0,vh=Math.min(v?v.height:innerHeight,innerHeight-(parseInt(getComputedStyle(document.documentElement).getPropertyValue("--kbh"))||0)),a=document.activeElement;if(a&&a!==cont&&cont.contains(a)&&isTxt(a)&&cont.offsetHeight>vh*.8){const r=a.getBoundingClientRect();if(r.top<vt+m+10||r.bottom>vt+vh-16)window.scrollBy(0,r.top-(vt+m+70));return}cont.style.scrollMarginTop=m+"px";cont.scrollIntoView({block:"start"})}
 function enter(el){
  const c=el.closest("#deliveryForm,.card");if(!c)return;
  if(cont===c){setTimeout(top,60);setTimeout(top,350);return}
- exit();cont=c;document.body.classList.add("kb-on");kbh();
+ exit();cont=c;document.body.classList.add("kb-on");kbh();setTimeout(kbh,250);setTimeout(kbh,600);
  const page=c.closest(".page");let n=c;
  if(page&&page.id==="sales"){setTimeout(top,60);setTimeout(top,350);return}
  while(n&&n!==page&&n.parentElement){[...n.parentElement.children].forEach(x=>{if(x!==n)hide(x)});n=n.parentElement}
@@ -1722,5 +1728,10 @@ function clientNewDoc(id,type){
 (function(){const c=document.getElementById("statusStampChk");if(!c)return;try{c.checked=localStorage.getItem("madaStatusStamp")==="1"}catch(_){}c.addEventListener("change",()=>{try{localStorage.setItem("madaStatusStamp",c.checked?"1":"0")}catch(_){}})})();
 </script>
 <script>(function(){const n=document.getElementById("navigation");if(!n)return;const f=()=>{try{document.documentElement.style.setProperty("--navh",(n.offsetHeight+14)+"px")}catch(_){}};try{new ResizeObserver(f).observe(n)}catch(_){window.addEventListener("resize",f)}window.addEventListener("orientationchange",f);f()})();</script>
+<script>
+(function(){const NO=["checkbox","radio","file","hidden","password","range","color","button","submit"];
+const fix=el=>{try{if(!el||el.nodeType!==1)return;const l=[];if(el.matches&&el.matches("input,textarea"))l.push(el);if(el.querySelectorAll)el.querySelectorAll("input,textarea").forEach(x=>l.push(x));l.forEach(x=>{if(x.closest&&x.closest("#loginScreen"))return;const ty=(x.type||"").toLowerCase();if(NO.includes(ty))return;if(x.getAttribute("autocomplete")!=="off")x.setAttribute("autocomplete","off");x.setAttribute("autocorrect","off");x.setAttribute("spellcheck","false");x.setAttribute("data-lpignore","true");x.setAttribute("data-form-type","other")})}catch(_){}};
+fix(document.body);try{new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(fix))).observe(document.body,{childList:true,subtree:true})}catch(_){}})();
+</script>
 </body>
 </html>
