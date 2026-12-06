@@ -344,8 +344,6 @@ html.dark #app .dlLine strong.dt{color:#8fd9b6!important}
 @media screen{
 body.kb-on{padding-bottom:calc(max(var(--kbh,0px),45vh) + 140px)!important}
 body.kb-on main{padding-bottom:calc(max(var(--kbh,0px),45vh) + 140px)!important}
-body.kb-on #dlBtns{position:sticky;bottom:calc(var(--kbh,0px) + 6px);z-index:20;background:#f3f8f5;padding:6px 0 8px;margin-top:8px;box-shadow:0 -8px 10px -8px #0003}
-html.dark body.kb-on #dlBtns{background:var(--card)}
 }
 </style>
 </head>
@@ -1741,6 +1739,14 @@ function clientNewDoc(id,type){
 (function(){const NO=["checkbox","radio","file","hidden","password","range","color","button","submit"];
 const fix=el=>{try{if(!el||el.nodeType!==1)return;const l=[];if(el.matches&&el.matches("input,textarea"))l.push(el);if(el.querySelectorAll)el.querySelectorAll("input,textarea").forEach(x=>l.push(x));l.forEach(x=>{if(x.closest&&x.closest("#loginScreen"))return;const ty=(x.type||"").toLowerCase();if(NO.includes(ty))return;if(x.getAttribute("autocomplete")!=="off")x.setAttribute("autocomplete","off");x.setAttribute("autocorrect","off");x.setAttribute("spellcheck","false");x.setAttribute("data-lpignore","true");x.setAttribute("data-form-type","other")})}catch(_){}};
 fix(document.body);try{new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(fix))).observe(document.body,{childList:true,subtree:true})}catch(_){}})();
+</script>
+<script>
+/* FIX clavier : le champ en cours de saisie est toujours remonté au-dessus du clavier */
+(function(){const isF=e=>e&&e.closest&&e.closest(".page")&&(e.tagName==="TEXTAREA"||e.tagName==="SELECT"||(e.tagName==="INPUT"&&/^(text|search|number|tel|email|password|url|date|time)$/i.test(e.type||"text")));
+const lift=()=>{const a=document.activeElement;if(!isF(a))return;const h=document.querySelector("header");let m=8;if(h){const p=getComputedStyle(h).position;if(p==="sticky"||p==="fixed")m+=h.offsetHeight}const r=a.getBoundingClientRect(),vh=(window.visualViewport?visualViewport.height:innerHeight),kb=parseInt(getComputedStyle(document.documentElement).getPropertyValue("--kbh"))||0,vis=Math.min(vh,innerHeight-kb),want=m+60;if(r.top<m+10||r.bottom>vis-20||r.top>vis*0.45)window.scrollBy({top:r.top-want,behavior:"auto"})};
+document.addEventListener("focusin",e=>{if(isF(e.target)){[350,700,1100].forEach(t=>setTimeout(lift,t))}});
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>setTimeout(lift,120));
+try{if(navigator.virtualKeyboard)navigator.virtualKeyboard.addEventListener("geometrychange",()=>setTimeout(lift,120))}catch(_){}})();
 </script>
 </body>
 </html>
