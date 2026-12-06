@@ -1161,7 +1161,7 @@ function kbh(){const v=window.visualViewport;let h=v?Math.max(0,Math.round(inner
 if(window.visualViewport)visualViewport.addEventListener("resize",kbh);
 try{if(navigator.virtualKeyboard){navigator.virtualKeyboard.overlaysContent=true;navigator.virtualKeyboard.addEventListener("geometrychange",()=>{kbh();if(cont)setTimeout(top,60)})}}catch(_){}
 function exit(){hid.forEach(n=>n.classList.remove("kb-hide"));hid=[];cont=null;kbSeen=false;document.body.classList.remove("kb-on")}
-function top(){if(!cont)return;const h=document.querySelector("header");let m=8;if(h){const p=getComputedStyle(h).position;if(p==="sticky"||p==="fixed")m+=h.offsetHeight}const v=window.visualViewport,vt=v?v.offsetTop:0,vh=Math.min(v?v.height:innerHeight,innerHeight-(parseInt(getComputedStyle(document.documentElement).getPropertyValue("--kbh"))||0)),a=document.activeElement;if(a&&a!==cont&&cont.contains(a)&&isTxt(a)&&cont.offsetHeight>vh*.8){const r=a.getBoundingClientRect();if(r.top<vt+m+10||r.bottom>vt+vh-16)window.scrollBy(0,r.top-(vt+m+70));return}cont.style.scrollMarginTop=m+"px";cont.scrollIntoView({block:"start"})}
+function top(){if(!cont)return;if(Date.now()-(window.__userScroll||0)<6000)return;const h=document.querySelector("header");let m=8;if(h){const p=getComputedStyle(h).position;if(p==="sticky"||p==="fixed")m+=h.offsetHeight}const v=window.visualViewport,vt=v?v.offsetTop:0,vh=Math.min(v?v.height:innerHeight,innerHeight-(parseInt(getComputedStyle(document.documentElement).getPropertyValue("--kbh"))||0)),a=document.activeElement;if(a&&a!==cont&&cont.contains(a)&&isTxt(a)&&cont.offsetHeight>vh*.8){const r=a.getBoundingClientRect();if(r.top<vt+m+10||r.bottom>vt+vh-16)window.scrollBy(0,r.top-(vt+m+70));return}cont.style.scrollMarginTop=m+"px";cont.scrollIntoView({block:"start"})}
 function enter(el){
  const c=el.closest("#deliveryForm,.card");if(!c)return;
  if(cont===c){setTimeout(top,60);setTimeout(top,350);return}
@@ -1741,12 +1741,13 @@ const fix=el=>{try{if(!el||el.nodeType!==1)return;const l=[];if(el.matches&&el.m
 fix(document.body);try{new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(fix))).observe(document.body,{childList:true,subtree:true})}catch(_){}})();
 </script>
 <script>
-/* FIX clavier : le champ en cours de saisie est toujours remonté au-dessus du clavier */
-(function(){const isF=e=>e&&e.closest&&e.closest(".page")&&(e.tagName==="TEXTAREA"||e.tagName==="SELECT"||(e.tagName==="INPUT"&&/^(text|search|number|tel|email|password|url|date|time)$/i.test(e.type||"text")));
-const lift=()=>{const a=document.activeElement;if(!isF(a))return;const h=document.querySelector("header");let m=8;if(h){const p=getComputedStyle(h).position;if(p==="sticky"||p==="fixed")m+=h.offsetHeight}const r=a.getBoundingClientRect(),vh=(window.visualViewport?visualViewport.height:innerHeight),kb=parseInt(getComputedStyle(document.documentElement).getPropertyValue("--kbh"))||0,vis=Math.min(vh,innerHeight-kb),want=m+60;if(r.top<m+10||r.bottom>vis-20||r.top>vis*0.45)window.scrollBy({top:r.top-want,behavior:"auto"})};
-document.addEventListener("focusin",e=>{if(isF(e.target)){[350,700,1100].forEach(t=>setTimeout(lift,t))}});
-if(window.visualViewport)visualViewport.addEventListener("resize",()=>setTimeout(lift,120));
-try{if(navigator.virtualKeyboard)navigator.virtualKeyboard.addEventListener("geometrychange",()=>setTimeout(lift,120))}catch(_){}})();
+/* FIX clavier : positionne le champ une seule fois, puis ne force plus jamais le défilement */
+(function(){const isF=e=>e&&e.closest&&e.closest(".page")&&(e.tagName==="TEXTAREA"||(e.tagName==="INPUT"&&/^(text|search|number|tel|email|password|url)$/i.test(e.type||"text")));
+const mark=()=>{window.__userScroll=Date.now()};
+document.addEventListener("touchmove",mark,{passive:true,capture:true});document.addEventListener("wheel",mark,{passive:true,capture:true});
+const lift=()=>{if(Date.now()-(window.__userScroll||0)<6000)return;const a=document.activeElement;if(!isF(a))return;const h=document.querySelector("header");let m=8;if(h){const p=getComputedStyle(h).position;if(p==="sticky"||p==="fixed")m+=h.offsetHeight}const r=a.getBoundingClientRect(),kb=parseInt(getComputedStyle(document.documentElement).getPropertyValue("--kbh"))||0,vis=Math.min(window.visualViewport?visualViewport.height:innerHeight,innerHeight-kb);if(r.top<m+10||r.bottom>vis-20)window.scrollBy({top:r.top-(m+60),behavior:"auto"})};
+document.addEventListener("focusin",e=>{if(!isF(e.target))return;window.__userScroll=0;[350,800].forEach(t=>setTimeout(lift,t))});
+})();
 </script>
 </body>
 </html>
